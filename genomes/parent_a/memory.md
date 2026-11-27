@@ -1,0 +1,2 @@
+- Check empty inputs and boundary conditions before choosing a fix.
+- Trace the failing assertion back to the first broken invariant.

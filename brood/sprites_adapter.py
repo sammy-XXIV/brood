@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import uuid
 from pathlib import Path
 from typing import Callable
@@ -148,3 +149,55 @@ class LocalFake:
             raise AdapterError("unsafe workspace")
         if target.exists():
             shutil.rmtree(target)
+
+
+class CLI:
+    """Host-side CLI transport. No token or inherited environment is sent to exec."""
+    is_fake = False
+
+    def __init__(self, executable="sprite", org=None):
+        if os.environ.get("SPRITE") or Path("/.sprite/api.sock").exists():
+            raise AdapterError("control-plane CLI forbidden inside Sprite")
+        self.executable, self.org = executable, org
+
+    def call(self, args: list[str], *, stdin: str | None = None, timeout=120) -> str:
+        argv = [self.executable] + (["-o", self.org] if self.org else []) + args
+        try:
+            result = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired):
+            raise AdapterError("Sprites CLI unavailable or timeout") from None
+        if result.returncode:
+            raise AdapterError("Sprites CLI failed; authentication or access may be required")
+        return result.stdout
+
+    def create(self, name: str):
+        self.call(["create", safe_name(name)])
+        return self.get(name)
+
+    def get(self, name: str):
+        return self.api("GET", f"/v1/sprites/{safe_name(name)}")
+
+    def api(self, method: str, path: str, data=None):
+        args = ["api", path, "--", "--request", method]
+        if data is not None:
+            args += ["--header", "Content-Type: application/json", "--data-binary", json.dumps(data)]
+        return json.loads(self.call(args))
+
+    def exec(self, name: str, argv: list[str], *, stdin=None, timeout=120):
+        return self.call(["exec", "-s", safe_name(name), "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
+
+    def checkpoint(self, name: str) -> str:
+        # CLI returns progress text; ID must be explicit, never inferred from a list race.
+        output = self.call(["checkpoint", "create", "-s", safe_name(name)])
+        matches = re.findall(r"\b(v\d+)\b", output)
+        if not matches:
+            raise AdapterError("CLI did not return checkpoint id")
+        return matches[-1]
+
+    def restore(self, name: str, checkpoint: str):
+        if not re.fullmatch(r"v\d+", checkpoint):
+            raise ValueError("invalid checkpoint")
+        self.call(["restore", checkpoint, "-s", safe_name(name)])
+
+    def destroy(self, name: str):
+        self.api("DELETE", f"/v1/sprites/{safe_name(name)}")

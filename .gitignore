@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env*
+.runtime/
+bench/tasks/
+bench/runs/
+genomes/children/*/
+!genomes/children/.gitkeep
+*.egg-info/
+KILL

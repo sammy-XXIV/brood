@@ -1,0 +1,74 @@
+import csv
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import pytest
+from bench.grade import Grader
+from bench.make_tasks import validate_manifest, materialize
+from bench.run_bench import aggregate, validate_schedule
+
+
+def fixture_repo(path):
+    path.mkdir()
+    (path / "value.py").write_text("def value(x):\n    return x + 1\n")
+    (path / "test_value.py").write_text("from value import value\ndef test_target():\n    assert value(1) == 1\ndef test_existing():\n    assert value(0) == 1\n")
+
+
+def test_grader_requires_fail_to_pass_and_no_regression(tmp_path):
+    source = tmp_path / "source"
+    fixture_repo(source)
+    grader = Grader(source, ["test_value.py::test_target"], python=sys.executable)
+    assert grader.baseline.target_red
+    assert not grader.grade(source)["passed"]
+    candidate = tmp_path / "candidate"
+    shutil.copytree(source, candidate)
+    (candidate / "value.py").write_text("def value(x):\n    return 1\n")
+    assert grader.grade(candidate)["passed"]
+    (candidate / "value.py").write_text("def value(x):\n    return x\n")
+    assert not grader.grade(candidate)["passed"]
+
+
+def test_grader_refuses_test_tampering(tmp_path):
+    source = tmp_path / "source"
+    fixture_repo(source)
+    grader = Grader(source, ["test_value.py::test_target"], python=sys.executable)
+    (source / "test_value.py").write_text("def test_target(): pass\n")
+    assert not grader.grade(source)["passed"]
+
+
+def test_missing_or_already_green_target_invalid(tmp_path):
+    source = tmp_path / "source"
+    fixture_repo(source)
+    with pytest.raises(ValueError):
+        Grader(source, ["test_value.py::test_missing"], python=sys.executable)
+    with pytest.raises(ValueError):
+        Grader(source, ["test_value.py::test_existing"], python=sys.executable)
+
+
+def test_manifest_full_split_counts():
+    rows=[]
+    for kind, heldout in [("A",3),("B",2),("Mixed",3)]:
+        for i in range(8):
+            rows.append({"id":f"{kind.lower()}-{i}","kind":kind,"split":"heldout" if i < heldout else "dev",
+                "repo":"pallets/click","commit":f"{len(rows)+1:040x}","issue_url":f"https://github.com/pallets/click/issues/{len(rows)+1}",
+                "issue":"Original report", "targets":["tests/test_bug.py::test_bug"],"source_paths":["src/click/core.py"]})
+    assert validate_manifest(rows) == rows
+    rows[0]["split"]="dev"
+    with pytest.raises(ValueError):
+        validate_manifest(rows)
+
+
+def test_schedule_rejects_fake_or_unequal_budget():
+    rows=[{"contestant":x,"model":"same","token_cap":100,"timeout":60,"tools":["read_file"],"fake":False} for x in ["Parent A","Parent B","Child","Control","Baseline"]]
+    validate_schedule(rows)
+    rows[2]["fake"]=True
+    with pytest.raises(ValueError):
+        validate_schedule(rows)
+
+
+def test_aggregate_is_seed_mean_and_range():
+    rows=[{"contestant":"Child","kind":"A","seed":seed,"passed":passed,"split":"heldout","fake":False} for seed, passed in [(0,True),(0,True),(1,False),(1,False),(2,True),(2,False)]]
+    result=aggregate(rows)
+    assert result["Child"]["A"] == {"mean":.5,"min":0,"max":1,"runs":3}

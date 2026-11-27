@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import base64
 import re
+import io
+import subprocess
+import tarfile
 from pathlib import Path
 from .sprites_adapter import Gateway
 
@@ -57,4 +60,41 @@ class LocalFake:
     def open_pr(self, repo: str, title: str, body: str, head: str, base: str = "main"):
         result = {"html_url": f"https://example.invalid/{repository(repo)}/pull/{len(self.prs)+1}", "fake": True}
         self.prs.append(result)
+        return result
+
+
+class HistoricalGit:
+    """Controller-only reader for a public bare repository; never uploaded to agents."""
+    def __init__(self, git_dir: Path):
+        self.git_dir = Path(git_dir).resolve()
+
+    def command(self, args: list[str]) -> bytes:
+        result = subprocess.run(["git", "--git-dir="+str(self.git_dir), *args], capture_output=True, timeout=60)
+        if result.returncode:
+            raise ValueError("historical git read failed")
+        return result.stdout
+
+    def parents(self, commit: str) -> list[str]:
+        return self.command(["rev-list", "--parents", "-n", "1", commit]).decode().split()[1:]
+
+    def changed(self, before: str, after: str) -> list[str]:
+        return self.command(["diff", "--name-only", before, after]).decode().splitlines()
+
+    def file(self, commit: str, name: str) -> bytes | None:
+        try:
+            return self.command(["show", commit+":"+name])
+        except ValueError:
+            if name not in self.command(["ls-tree", "-r", "--name-only", commit]).decode().splitlines():
+                return None
+            raise
+
+    def export(self, commit: str) -> dict[str, bytes]:
+        result = {}
+        with tarfile.open(fileobj=io.BytesIO(self.command(["archive", "--format=tar", commit]))) as archive:
+            for member in archive:
+                if member.isdir():
+                    continue
+                if not member.isfile() or member.name.startswith("/") or ".." in Path(member.name).parts or ".git" in Path(member.name).parts:
+                    raise ValueError("unsafe historical archive entry")
+                result[member.name] = archive.extractfile(member).read()
         return result

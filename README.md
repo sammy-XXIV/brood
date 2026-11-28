@@ -58,7 +58,7 @@ Trusted operator/controller: limits.sqlite + append-only events.jsonl
 
 `mating.py` requires bilateral consent and verified demo scores, then consumes a single-use authorization bound to the exact parent genomes. `birth.py` requires complete A/B specialty scores and compares each with the weaker parent's score. It never activates a failing child. `delegate.py` requires logged evidence of a real failed parent test run, a passing child, and a controller-produced immutable patch bound to an unchanged GitHub base commit.
 
-The controller functions are exercised together by the local rehearsal. Automatic live issue watching and the complete live controller entrypoint are still pending; a deployed health endpoint alone does not implement that workflow.
+The controller functions are exercised together by the local rehearsal. The private `/watch` endpoint now polls an owner-configured GitHub repository through its connector; it verified [the attributed historical reproduction issue](https://github.com/sammy-XXIV/brood-click/issues/1). Parent A also sent a summary-only courtship request from its Sprite to Parent B's HTTPS service, which accepted while refusing visitor task, watch and kill requests. Verified demo scores and the complete live controller entrypoint remain pending.
 
 ## Sprites setup and credential handling
 
@@ -104,7 +104,9 @@ A real unscored fixture task completed through this relay in 54 seconds: 3,145 t
 
 The registered private task API also completed a real fixture in 36 seconds, using 3,233 tokens at reported cost USD 0.0014876. Use `--transport https` for that owner-relayed path. It remains an infrastructure check, not a benchmark score.
 
-Subsequent timeouts prompted finite Tasks API holds around lifecycle operations and grading, plus a bounded 300-second restore deadline. Agent task limits remain unchanged. Six consecutive real restore/prune/canary checks passed afterward; see `evidence/lifecycle_audit.json`. This is bounded recovery evidence, not a guarantee of provider availability.
+Subsequent timeouts prompted finite Tasks API holds around lifecycle operations and grading, plus bounded 300-second lifecycle deadlines. Agent task limits remain unchanged. Six consecutive real restore/prune/canary checks passed afterward; see `evidence/lifecycle_audit.json`. Later task checkpoint creation exceeded the ordinary 90-second deadline; the native CLI completed `v29`, and restoring it verified the task checkout's exact source hash. Its documented read-only checkpoint mount was unavailable, which still blocks checkpoint-copy birth on that worker. This is bounded recovery evidence, not a guarantee of provider availability.
+
+The restricted operator token cannot assign connector labels to new Sprites. Parent B's summary service is deployed, but its connector label remains pending owner dashboard setup. The connector's label restriction stays enforced.
 
 `scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The real Sprite workspace/environment scan returned zero credential-pattern findings; see `evidence/sprite_smoke.json`.
 

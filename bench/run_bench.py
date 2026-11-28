@@ -62,9 +62,9 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
     with results.open("w", newline="",encoding="utf-8") as stream:
         writer=csv.DictWriter(stream,fieldnames=FIELDS)
         writer.writeheader(); stream.flush()
-        for seed in range(3):
-            for task in tasks:
-                grader=(grader_factory or Grader)(Path(task["source"]),task["targets"],timeout=contestants[0]["timeout"])
+        for task in tasks:
+            grader=(grader_factory or Grader)(Path(task["source"]),task["targets"],timeout=contestants[0]["timeout"])
+            for seed in range(3):
                 for contestant in contestants:
                     started=time.monotonic()
                     execution_seconds=0

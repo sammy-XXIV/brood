@@ -26,6 +26,16 @@ def test_baseline_has_equal_tools_and_no_specialization():
     assert genome.tools==parent.tools and genome.memory==""
 
 
+def test_control_can_use_exact_parental_experience_given_to_crossover(tmp_path):
+    ledger=Ledger(tmp_path/'events');limits=Limits(tmp_path/'limits',ledger)
+    parents=[load(Path('genomes/parent_a')),load(Path('genomes/parent_b'))]
+    model=LocalFake([{'content':'Inspect logic and configuration, then verify tests.','tokens':60,'cost_usd':0}])
+    control(model,[{'split':'dev','id':'one','issue':'dev report','kind':'A'}],parents[0].tools,8000,limits,ledger,parents=parents)
+    payload=json.loads(model.calls[0][1]['content'])
+    assert payload=={'parents':[{'prompt':p.prompt,'tools':p.tools,'memory':p.memory} for p in parents]}
+    assert len(model.calls)==1
+
+
 def test_freeze_requires_birth_approval(tmp_path):
     parent=load(Path("genomes/parent_a"))
     with pytest.raises(ValueError):

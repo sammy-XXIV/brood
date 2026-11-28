@@ -347,7 +347,8 @@ print(json.dumps(redact(result)))
         return self.call(["exec", "-s", safe_name(name), "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
 
     def checkpoint(self, name: str) -> str:
-        events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoint",{"comment":"BROOD before birth"})
+        with self.runtime_hold(name):
+            events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoint",{"comment":"BROOD before birth"},timeout=300)
         SpritesAPI._complete(events)
         match=re.search(r"\b(v\d+)\b",events[-1].get("data",""))
         if not match:
@@ -602,3 +603,24 @@ class Peer:
 
     def task(self, task_id: str):
         return self.transport("POST", self.base_url + "/task", {"task_id": task_id}, {"Content-Type": "application/json"})
+
+
+class SpritePeer(Peer):
+    """Summary-only courtship originates inside the parent's Sprite."""
+
+    def __init__(self, cli: CLI, origin: str, base_url: str):
+        self.cli,self.origin=cli,safe_name(origin)
+        super().__init__(base_url,self._remote)
+
+    def _remote(self,method,url,data,headers):
+        from .server import validate_summary
+        if method!="POST" or url!=self.base_url+"/courtship":
+            raise ValueError("visitors may only send courtship summaries")
+        validate_summary(data)
+        script="""import os,json,sys
+os.chdir('/home/sprite/brood')
+from brood.sprites_adapter import Peer
+p=json.load(sys.stdin)
+print(json.dumps(Peer(p['url'].removesuffix('/courtship')).courtship(p['summary'])))
+"""
+        return json.loads(self.cli.exec(self.origin,["python3","-c",script],stdin=json.dumps({"url":url,"summary":data})))

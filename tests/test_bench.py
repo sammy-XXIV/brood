@@ -145,6 +145,7 @@ def test_runner_uses_agent_elapsed_time_and_keeps_usage_when_grading_fails(tmp_p
         frozen={"preregistered":True,"genomes_frozen":True,"preparation_budget_equal":True},pilot=True,grader_factory=Judge)
     rows=list(csv.DictReader(destination.open()))
     assert len(rows)==45 and all(r["passed"]=="True" and float(r["seconds"])==.001 for r in rows[1:])
+    assert [row["task_id"] for row in rows]==[task["id"] for task in tasks for _ in range(15)]
     assert rows[0]["tokens"]=="2" and float(rows[0]["cost_usd"])==.001 and rows[0]["error"]=="ValueError"
 
 

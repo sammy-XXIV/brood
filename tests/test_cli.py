@@ -106,3 +106,19 @@ def test_lifecycle_http_deadline_is_explicit_and_bounded(monkeypatch):
     cli.api("POST","/v1/sprites/brood-worker/checkpoints/v1/restore",timeout=300)
     assert seen[0][1]["timeout"]==330
     assert seen[0][0][seen[0][0].index("--max-time")+1]=="300"
+
+
+def test_checkpoint_keeps_worker_awake_and_uses_lifecycle_deadline(monkeypatch):
+    cli=CLI('unused');seen=[]
+    def execute(name,argv,**kwargs):
+        method=argv[argv.index('--request')+1]
+        seen.append(method)
+        return '201' if method=='POST' else '204'
+    def api(*args,**kwargs):
+        assert kwargs['timeout']==300
+        seen.append('checkpoint')
+        return [{'type':'complete','data':'Checkpoint v5 created'}]
+    monkeypatch.setattr(cli,'exec',execute)
+    monkeypatch.setattr(cli,'api',api)
+    assert cli.checkpoint('brood-worker')=='v5'
+    assert seen==['POST','checkpoint','DELETE']

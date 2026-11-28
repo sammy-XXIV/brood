@@ -14,7 +14,7 @@ from brood.delegate import clean_checkout
 
 
 def protected(path: Path) -> bool:
-    return any(part in ("test", "tests") for part in path.parts) or path.name.startswith("test_") or path.name in ("conftest.py", "pytest.ini", "tox.ini")
+    return any(part in ("test", "tests", "_pytest", "pytest", "pluggy") for part in path.parts) or path.name.startswith("test_") or path.name in ("conftest.py", "pytest.ini", "tox.ini", "pytest.py", "pluggy.py", "sitecustomize.py", "usercustomize.py")
 
 
 def snapshot(root: Path) -> dict[str, bytes]:
@@ -50,7 +50,9 @@ def run_pytest(root: Path, targets: list[str], python: str, timeout: float) -> T
         env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG") if key in os.environ}
         env.update({"PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1"})
         try:
-            result = subprocess.run([python, "-m", "pytest", "-q", "-o", "addopts=", "-o", "junit_family=xunit2", "--junitxml="+str(report), *targets],
+            # Import the trusted installed runner under isolated mode BEFORE adding source.
+            bootstrap = "import pytest,sys; sys.path.insert(0,sys.argv.pop(1)); sys.path.insert(0,sys.argv.pop(1)); raise SystemExit(pytest.main(sys.argv[1:]))"
+            result = subprocess.run([python, "-I", "-c", bootstrap, str(root), str(root/"src"), "-q", "-o", "addopts=", "-o", "junit_family=xunit2", "--junitxml="+str(report), *targets],
                                     cwd=root, env=env, capture_output=True, timeout=timeout)
             if not report.exists() or report.stat().st_size > 10_000_000:
                 return TestRun(-1, set(), set(), 1)

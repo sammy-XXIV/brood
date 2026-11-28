@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from bench.grade import Grader
 from bench.make_tasks import validate_manifest, materialize
-from bench.run_bench import aggregate, validate_schedule
+from bench.run_bench import aggregate, validate_schedule, run
 
 
 def fixture_repo(path):
@@ -36,6 +36,14 @@ def test_grader_refuses_test_tampering(tmp_path):
     grader = Grader(source, ["test_value.py::test_target"], python=sys.executable)
     (source / "test_value.py").write_text("def test_target(): pass\n")
     assert not grader.grade(source)["passed"]
+
+
+def test_grader_refuses_pytest_shadow(tmp_path):
+    source=tmp_path/"source"
+    fixture_repo(source)
+    grader=Grader(source,["test_value.py::test_target"],python=sys.executable)
+    (source/"pytest.py").write_text("raise SystemExit(0)\n")
+    assert grader.grade(source)["reason"] == "protected tests changed"
 
 
 def test_missing_or_already_green_target_invalid(tmp_path):
@@ -72,3 +80,12 @@ def test_aggregate_is_seed_mean_and_range():
     rows=[{"contestant":"Child","kind":"A","seed":seed,"passed":passed,"split":"heldout","fake":False} for seed, passed in [(0,True),(0,True),(1,False),(1,False),(2,True),(2,False)]]
     result=aggregate(rows)
     assert result["Child"]["A"] == {"mean":.5,"min":0,"max":1,"runs":3}
+
+
+def test_runner_requires_validated_task_set_before_results(tmp_path):
+    from brood.ledger import Ledger
+    rows=[{"contestant":x,"model":"same","token_cap":100,"timeout":60,"tools":["read_file"],"fake":False} for x in ["Parent A","Parent B","Child","Control","Baseline"]]
+    with pytest.raises(ValueError):
+        run([],rows,lambda *_:None,Ledger(tmp_path/"events"),tmp_path/"results.csv",restore=lambda _:True,
+            frozen={"preregistered":True,"genomes_frozen":True,"preparation_budget_equal":True})
+    assert not (tmp_path/"results.csv").exists()

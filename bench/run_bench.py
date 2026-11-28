@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from .grade import Grader
+from .make_tasks import validate_manifest
 
 CONTESTANTS = {"Parent A", "Parent B", "Child", "Control", "Baseline"}
 FIELDS = ["task_id","contestant","kind","split","seed","passed","tokens","seconds","diff_bytes","cost_usd","fake","error"]
@@ -42,13 +43,14 @@ def aggregate(rows: list[dict]) -> dict:
     return result
 
 
-def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Path, *, restore, frozen: dict):
+def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Path, *, restore, frozen: dict, pilot=False):
     """execute runs a contestant in an isolated worker and returns a pulled clean candidate tree.
 
     restore must confirm the SAME initial checkpoint before every attempt.
     All callbacks are supplied by the operator's real Sprite controller.
     """
     validate_schedule(contestants)
+    validate_manifest(tasks,pilot=pilot)
     if not frozen.get("preregistered") or not frozen.get("genomes_frozen") or not frozen.get("preparation_budget_equal"):
         raise ValueError("benchmark preparation gates incomplete")
     results = Path(results)
@@ -71,10 +73,13 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
                             raise ValueError("checkpoint restore unconfirmed")
                         attempt=execute(contestant,task,seed)
                         if attempt.get("fake") is not False:
+                            row["fake"]=True
                             raise ValueError("fake result rejected")
                         if type(attempt["tokens"]) is not int or not 0 < attempt["tokens"] <= contestant["token_cap"]:
                             raise ValueError("invalid token accounting")
                         grade=grader.grade(Path(attempt["candidate"]))
+                        if time.monotonic()-started>contestant["timeout"]:
+                            raise ValueError("attempt exceeded timeout")
                         row.update(passed=grade["passed"],tokens=attempt["tokens"],cost_usd=attempt["cost_usd"],diff_bytes=grade["diff_bytes"])
                     except Exception as error:
                         row["error"]=type(error).__name__
@@ -82,6 +87,23 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
                     writer.writerow(row); stream.flush()
                     ledger.log("benchmark_run",**row)
     return aggregate(list(csv.DictReader(results.open(encoding="utf-8"))))
+
+
+def evaluate_win(rows: list[dict],manifest: list[dict]) -> dict:
+    validate_manifest(manifest)
+    expected={(task["id"],contestant,seed) for task in manifest for contestant in CONTESTANTS for seed in range(3)}
+    keys=[(row["task_id"],row["contestant"],int(row["seed"])) for row in rows]
+    if set(keys)!=expected or len(keys)!=len(expected) or any(truth(r.get("fake",False)) for r in rows):
+        return {"established":False,"reason":"incomplete or fake benchmark; no claim"}
+    summary=aggregate(rows)
+    try:
+        child=summary["Child"]
+        higher=all(child["Overall"]["mean"]>summary[name]["Overall"]["mean"] for name in ("Parent A","Parent B","Control"))
+        mixed=all(child["Mixed"]["mean"]>=summary[name]["Mixed"]["mean"] for name in CONTESTANTS)
+        won=higher and mixed
+    except KeyError:
+        won=False
+    return {"established":won,"reason":"preregistered condition met" if won else "preregistered condition not met"}
 
 
 def main():

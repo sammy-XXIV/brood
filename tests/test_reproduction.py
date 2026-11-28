@@ -85,11 +85,38 @@ def test_one_mutation_and_parent_memory(tmp_path, state):
     ledger, limits = state
     a, b = load(Path("genomes/parent_a")), load(Path("genomes/parent_b"))
     model = FakeLLM([{"content": json.dumps({"prompt": "Combine debugging and configuration investigation.", "tools": a.tools, "memory": a.memory + b.memory}), "tokens": 100, "cost_usd": 0}])
-    child = mate(a, b, model, tmp_path / "children", ledger, limits, seed=7)
+    class Peer:
+        def courtship(self, data):
+            return {"accept":True,"summary":summary(b)}
+    receipt=courtship(a,b,Peer(),lambda _:True,lambda *_:.5,limits,ledger)
+    child = mate(a, b, model, tmp_path / "children", ledger, limits, seed=7, courtship_id=receipt["id"])
     assert child.meta["parents"] == [a.meta["id"], b.meta["id"]]
     assert child.meta["mutation"] and child.prompt.count(child.meta["mutation"]) == 1
     assert len(model.calls) == 1
     assert set(a.memory.splitlines()) <= set(child.memory.splitlines())
+
+
+def test_mating_cannot_bypass_courtship(tmp_path,state):
+    ledger,limits=state
+    a,b=load(Path("genomes/parent_a")),load(Path("genomes/parent_b"))
+    model=FakeLLM([])
+    with pytest.raises(Refused):
+        mate(a,b,model,tmp_path/"children",ledger,limits)
+    assert not model.calls
+
+
+def test_courtship_is_single_use_and_bound_to_genomes(tmp_path,state):
+    from brood.mating import fingerprint
+    _,limits=state
+    a,b=load(Path("genomes/parent_a")),load(Path("genomes/parent_b"))
+    receipt=limits.authorize_courtship([fingerprint(a),fingerprint(b)])
+    limits.consume_courtship(receipt,[fingerprint(a),fingerprint(b)])
+    with pytest.raises(Refused):
+        limits.consume_courtship(receipt,[fingerprint(a),fingerprint(b)])
+    receipt=limits.authorize_courtship([fingerprint(a),fingerprint(b)])
+    a.prompt+=" changed"
+    with pytest.raises(Refused):
+        limits.consume_courtship(receipt,[fingerprint(a),fingerprint(b)])
 
 
 def test_birth_failure_restores_and_deletes_genome(tmp_path, state):
@@ -130,3 +157,17 @@ def test_successful_birth_is_only_serving_gate(tmp_path, state):
     result = birth(child, tmp_path / "children", "parent-a", sprites, limits, ledger, {"A": [.5,.8], "B": [.7,.4]}, lambda *_: {"A": .5, "B": .4})
     assert result.meta["birth_score"] == pytest.approx(.45)
     assert limits.is_active("child-one")
+
+
+def test_child_inherits_the_checkpoint_files(tmp_path,state):
+    ledger,limits=state
+    sprites=LocalFake(tmp_path/"sprites")
+    root=sprites.create("parent-a")
+    (root/"experience").write_text("learned state")
+    child=copy.deepcopy(load(Path("genomes/parent_a")))
+    child.meta.update(id="child-one",parents=["parent-a","parent-b"],generation=1)
+    def evaluate(genome,workspace):
+        assert (workspace/"experience").read_text()=="learned state"
+        return {"A":1,"B":1}
+    birth(child,tmp_path/"children","parent-a",sprites,limits,ledger,{"A":[1,1],"B":[1,1]},evaluate)
+    assert (tmp_path/"sprites/child-one/experience").read_text()=="learned state"

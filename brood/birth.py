@@ -31,7 +31,7 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
     try:
         checkpoint = sprites.checkpoint(parent_sprite)
         ledger.log("checkpoint_created", sprite=parent_sprite, checkpoint=checkpoint)
-        workspace = sprites.create(identifier)
+        workspace = sprites.create_from_checkpoint(parent_sprite, checkpoint, identifier)
         spawned = True
         save(child, child_dir)
         ledger.log("birth_started", child=identifier, checkpoint=checkpoint)

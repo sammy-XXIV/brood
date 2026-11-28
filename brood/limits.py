@@ -30,6 +30,7 @@ class Limits:
             connection.execute("CREATE TABLE IF NOT EXISTS agents (id TEXT PRIMARY KEY, state TEXT NOT NULL, born REAL NOT NULL)")
             connection.execute("CREATE TABLE IF NOT EXISTS spend (id TEXT PRIMARY KEY, amount REAL NOT NULL, settled INTEGER NOT NULL)")
             connection.execute("CREATE TABLE IF NOT EXISTS flags (name TEXT PRIMARY KEY)")
+            connection.execute("CREATE TABLE IF NOT EXISTS courtships (id TEXT PRIMARY KEY, fingerprints TEXT NOT NULL, at REAL NOT NULL, used INTEGER NOT NULL)")
 
     @contextmanager
     def _transaction(self):
@@ -110,6 +111,23 @@ class Limits:
         with self._transaction() as connection:
             self._check(connection)
             return connection.execute("SELECT 1 FROM agents WHERE id=? AND state='active'", (agent_id,)).fetchone() is not None
+
+    def authorize_courtship(self, fingerprints: list[str]) -> str:
+        import json
+        identifier=uuid.uuid4().hex
+        with self._transaction() as connection:
+            self._check(connection)
+            connection.execute("INSERT INTO courtships VALUES (?,?,?,0)",(identifier,json.dumps(fingerprints),time.time()))
+        return identifier
+
+    def consume_courtship(self, identifier: str, fingerprints: list[str]):
+        import json
+        with self._transaction() as connection:
+            self._check(connection)
+            row=connection.execute("SELECT fingerprints,at,used FROM courtships WHERE id=?",(identifier,)).fetchone()
+            if not row or row[2] or row[0]!=json.dumps(fingerprints) or time.time()-row[1]>1800:
+                self._refuse("courtship missing, stale, reused or genome changed")
+            connection.execute("UPDATE courtships SET used=1 WHERE id=?",(identifier,))
 
     def reserve_spend(self, amount: float) -> str:
         if type(amount) not in (int, float) or not math.isfinite(amount) or amount < 0:

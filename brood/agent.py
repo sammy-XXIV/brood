@@ -6,6 +6,7 @@ import os
 import signal
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 from .genome import Genome, validate, SECRET
@@ -96,14 +97,20 @@ class Agent:
         self.genome, self.model, self.workspace, self.ledger = validate(genome), model, workspace, ledger
         self.limits = limits
 
-    def run(self, issue: str, *, token_cap=20_000, max_steps=20, timeout=120, seed=0) -> dict:
+    def run(self, issue: str, *, token_cap=20_000, max_steps=20, timeout=120, seed=0, task_id=None) -> dict:
         started = time.monotonic()
         tokens, cost = 0, 0.0
+        run_id=uuid.uuid4().hex
+        task_id=task_id or run_id
+        tests_ran=False
+        test_exit_code=None
         protocol = '\nReply as JSON: {"tool":"read_file","args":{"path":"file"}} or {"done":true,"lesson":"brief lesson"}. One tool per turn. Available tools: '
         messages = [{"role": "system", "content": self.genome.prompt + "\n" + self.genome.memory + protocol + json.dumps(self.genome.tools)},
                     {"role": "user", "content": issue[:12_000]}]
         result, lesson, tests_passed = "exhausted", "", False
         try:
+            if not self.model.is_fake and self.limits is None:
+                raise ValueError("real model requires durable spending limits")
             for step in range(max_steps):
                 if self.workspace.stop() or time.monotonic() - started >= timeout:
                     raise ValueError("killed or timed out")
@@ -127,6 +134,8 @@ class Agent:
                 if self.limits:
                     self.limits.settle_spend(reservation, charged)
                 self.ledger.log("agent_step", agent=self.genome.meta["id"], step=step, tokens=used, cost_usd=charged, fake=self.model.is_fake)
+                if time.monotonic()-started>=timeout or self.workspace.stop():
+                    raise ValueError("task stopped after model call")
                 if tokens > token_cap:
                     raise ValueError("task token cap")
                 action = json.loads(response["content"])
@@ -134,7 +143,9 @@ class Agent:
                     raise ValueError("invalid model action")
                 if action.get("done") is True:
                     lesson = str(action.get("lesson", ""))[:180]
-                    tests_passed = self.workspace.run_tests(max(.1, min(30, timeout - (time.monotonic()-started))))["exit_code"] == 0
+                    test_exit_code=self.workspace.run_tests(max(.1, min(30, timeout - (time.monotonic()-started))))["exit_code"]
+                    tests_ran=True
+                    tests_passed=test_exit_code == 0
                     result = "solved" if tests_passed else "failed"
                     break
                 tool = action["tool"]
@@ -147,7 +158,7 @@ class Agent:
             result = "refused"
             # Exception messages may contain provider or tool content; only log class.
             self.ledger.log("task_refused", agent=self.genome.meta["id"], reason=type(error).__name__)
-        outcome = {"result": result, "tests_passed": tests_passed, "lesson": redact(lesson), "tokens": tokens,
+        outcome = {"result": result, "tests_passed": tests_passed, "tests_ran":tests_ran,"test_exit_code":test_exit_code,"run_id":run_id,"task_id":task_id,"lesson": redact(lesson), "tokens": tokens,
                    "cost_usd": cost, "seconds": time.monotonic() - started, "fake": self.model.is_fake}
         self.ledger.log("task_result", agent=self.genome.meta["id"], **outcome)
         return outcome

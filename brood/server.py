@@ -80,8 +80,18 @@ def main():
     parser.add_argument("--genome", default="genomes/parent_a")
     parser.add_argument("--ledger", default=".runtime/events.jsonl")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--runtime",type=Path)
     args = parser.parse_args()
-    make_server(load(Path(args.genome)), Ledger(Path(args.ledger)), port=args.port).serve_forever()
+    if args.runtime:
+        from .worker import from_config
+        config=json.loads(args.runtime.read_text())
+        if config.get("private_url_verified") is not True:
+            raise ValueError("task endpoints require verified private Sprite URL")
+        worker=from_config(args.runtime)
+        make_server(worker.genome,worker.ledger,port=args.port,controller_mode=True,
+                    task_handler=worker.run,kill_handler=worker.limits.kill,stopped=worker.limits.stopped).serve_forever()
+    else:
+        make_server(load(Path(args.genome)), Ledger(Path(args.ledger)), port=args.port).serve_forever()
 
 
 if __name__ == "__main__":

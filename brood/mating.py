@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+from dataclasses import asdict
 import math
 import random
 import uuid
@@ -16,6 +18,10 @@ MUTATIONS = (
     "Prefer a concrete boundary example before proposing a change.",
     "After fixing, inspect one neighboring configuration path.",
 )
+
+
+def fingerprint(genome) -> str:
+    return hashlib.sha256(json.dumps(asdict(validate(genome)),sort_keys=True,separators=(",", ":")).encode()).hexdigest()
 
 
 def courtship(a, b, peer, local_accept, demo_score, limits, ledger) -> dict:
@@ -38,12 +44,14 @@ def courtship(a, b, peer, local_accept, demo_score, limits, ledger) -> dict:
         raise Refused("unverified demo scores")
     limits.check()
     ledger.log("courtship_completed", parents=[a.meta["id"], b.meta["id"]], scores=scores)
-    return scores
+    identifier=limits.authorize_courtship([fingerprint(a),fingerprint(b)])
+    return {"id":identifier,"scores":scores}
 
 
-def mate(a, b, model, children: Path, ledger, limits, *, seed=0, token_cap=8000) -> Genome:
+def mate(a, b, model, children: Path, ledger, limits, *, seed=0, token_cap=8000, courtship_id=None) -> Genome:
     validate(a), validate(b)
     limits.check()
+    limits.consume_courtship(courtship_id,[fingerprint(a),fingerprint(b)])
     if a.meta["id"] == b.meta["id"]:
         raise Refused("distinct parents required")
     request = {"parents": [{"prompt": p.prompt, "tools": p.tools, "memory": p.memory} for p in (a, b)]}

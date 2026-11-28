@@ -6,7 +6,7 @@ import io
 import subprocess
 import tarfile
 from pathlib import Path
-from .sprites_adapter import Gateway
+from .sprites_adapter import Gateway, http
 
 
 def repository(value: str) -> str:
@@ -31,11 +31,13 @@ class GitHub:
         return self.gateway.request("POST", f"/repos/{repository(repo)}/pulls", {
             "title": title, "body": body, "head": head, "base": base})
 
-    def publish(self, repo: str, branch: str, base: str, changes: dict[str, str | None]):
+    def publish(self, repo: str, branch: str, base: str, changes: dict[str, str | None], *, expected_base: str):
         """Create a commit via Git Database API; no git credential helper required."""
         prefix = f"/repos/{repository(repo)}/git"
         ref = self.gateway.request("GET", prefix + "/ref/heads/" + base)
         parent = ref["object"]["sha"]
+        if parent!=expected_base:
+            raise ValueError("repository moved since graded checkout")
         commit = self.gateway.request("GET", prefix + "/commits/" + parent)
         tree = []
         for path, content in changes.items():
@@ -54,7 +56,7 @@ class LocalFake:
         self.prs: list[dict] = []
         self.published: list[dict] = []
 
-    def publish(self, repo: str, branch: str, base: str, changes: dict):
+    def publish(self, repo: str, branch: str, base: str, changes: dict, *, expected_base: str):
         self.published.append({"repo": repository(repo), "branch": branch, "changes": changes})
 
     def open_pr(self, repo: str, title: str, body: str, head: str, base: str = "main"):
@@ -98,3 +100,10 @@ class HistoricalGit:
                     raise ValueError("unsafe historical archive entry")
                 result[member.name] = archive.extractfile(member).read()
         return result
+
+
+class PublicGitHub:
+    """Read-only provenance discovery on the operator computer, without credentials."""
+    def issue(self,repo: str,number: int):
+        return http("GET",f"https://api.github.com/repos/{repository(repo)}/issues/{int(number)}",None,
+                    {"User-Agent":"brood-provenance","Accept":"application/vnd.github+json"})

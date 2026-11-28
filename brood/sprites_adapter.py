@@ -75,6 +75,7 @@ class SpritesAPI:
             raise AdapterError("control-plane client forbidden inside Sprite")
         self.token_source = token_source
         self.transport = transport
+        self.is_fake = False
 
     def request(self, method: str, path: str, data=None):
         token = self.token_source()
@@ -136,6 +137,14 @@ class LocalFake:
         self.snapshots[checkpoint] = (name, target)
         return checkpoint
 
+    def create_from_checkpoint(self, parent: str, checkpoint: str, child: str) -> Path:
+        owner,source=self.snapshots[checkpoint]
+        if owner != parent:
+            raise AdapterError("checkpoint owner mismatch")
+        destination=self.root/safe_name(child)
+        shutil.copytree(source,destination,symlinks=True)
+        return destination
+
     def restore(self, name: str, checkpoint: str):
         owner, source = self.snapshots[checkpoint]
         if owner != name:
@@ -171,7 +180,7 @@ class CLI:
         return result.stdout
 
     def create(self, name: str):
-        self.call(["create", safe_name(name)])
+        self.call(["create", "--skip-console", safe_name(name)])
         return self.get(name)
 
     def get(self, name: str):
@@ -181,23 +190,102 @@ class CLI:
         args = ["api", path, "--", "--request", method]
         if data is not None:
             args += ["--header", "Content-Type: application/json", "--data-binary", json.dumps(data)]
-        return json.loads(self.call(args))
+        output=self.call(args)
+        try:
+            return json.loads(output)
+        except json.JSONDecodeError:
+            return [json.loads(line) for line in output.splitlines() if line.strip()]
 
     def exec(self, name: str, argv: list[str], *, stdin=None, timeout=120):
-        return self.call(["exec", "-s", safe_name(name), "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
+        return self.call(["exec", "-s", safe_name(name), "--http-post", "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
 
     def checkpoint(self, name: str) -> str:
-        # CLI returns progress text; ID must be explicit, never inferred from a list race.
-        output = self.call(["checkpoint", "create", "-s", safe_name(name)])
-        matches = re.findall(r"\b(v\d+)\b", output)
-        if not matches:
+        events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoint",{"comment":"BROOD before birth"})
+        SpritesAPI._complete(events)
+        match=re.search(r"\b(v\d+)\b",events[-1].get("data",""))
+        if not match:
             raise AdapterError("CLI did not return checkpoint id")
-        return matches[-1]
+        return match.group(1)
 
     def restore(self, name: str, checkpoint: str):
         if not re.fullmatch(r"v\d+", checkpoint):
             raise ValueError("invalid checkpoint")
-        self.call(["restore", checkpoint, "-s", safe_name(name)])
+        events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoints/{checkpoint}/restore")
+        SpritesAPI._complete(events)
+
+    def create_from_checkpoint(self,parent: str,checkpoint: str,child: str):
+        if not re.fullmatch(r"v\d+",checkpoint):
+            raise ValueError("invalid checkpoint")
+        # No undocumented clone endpoint: copy the app from the documented read-only mount.
+        script="""import pathlib,json,base64
+root=pathlib.Path('/.sprite/checkpoints/CHECKPOINT/home/sprite/brood')
+if not root.is_dir(): raise SystemExit('checkpoint workspace unavailable')
+files={}
+for path in root.rglob('*'):
+ relative=path.relative_to(root)
+ if relative.parts[0] not in ('brood','genomes','pyproject.toml','runtime_config.json'): continue
+ if any(part.startswith('.') or part=='__pycache__' for part in relative.parts): continue
+ if path.is_symlink(): raise SystemExit('symlink checkpoint file')
+ if path.is_file(): files[relative.as_posix()]=path.read_text()
+print(base64.b64encode(json.dumps(files).encode()).decode())
+""".replace("CHECKPOINT",checkpoint)
+        payload=self.exec(parent,["python3","-c",script]).strip()
+        import base64
+        files=json.loads(base64.b64decode(payload,validate=True))
+        if not files or len(payload)>4_000_000:
+            raise AdapterError("checkpoint workspace export missing or oversized")
+        resource=self.create(child)
+        try:
+            self.install_files(child,files)
+        except Exception:
+            self.destroy(child)
+            raise
+        return resource
+
+    def install_files(self,name: str,files: dict[str,str]):
+        import base64
+        for relative in files:
+            if Path(relative).is_absolute() or ".." in Path(relative).parts:
+                raise ValueError("unsafe install path")
+        script="import sys,json,pathlib; root=pathlib.Path('/home/sprite/brood'); files=json.load(sys.stdin); [(p.parent.mkdir(parents=True,exist_ok=True),p.write_text(v)) for k,v in files.items() for p in [root/k]]"
+        return self.exec(name,["python3","-c",script],stdin=json.dumps(files))
+
+    def private_post(self,name: str,route: str,data: dict):
+        if route not in ("/task","/courtship","/kill"):
+            raise ValueError("unsupported private route")
+        script="import urllib.request,json,sys; data=json.load(sys.stdin); req=urllib.request.Request('http://127.0.0.1:8080"+route+"',data=json.dumps(data).encode(),headers={'Content-Type':'application/json'}); print(urllib.request.urlopen(req,timeout=180).read().decode())"
+        return json.loads(self.exec(name,["python3","-c",script],stdin=json.dumps(data),timeout=200))
+
+    def artifact(self,name: str,relative: str):
+        if not re.fullmatch(r"\.runtime/candidates/[a-f0-9]{32}",relative):
+            raise ValueError("invalid candidate artifact")
+        script="""import pathlib,json,base64
+root=pathlib.Path('/home/sprite/brood/RELATIVE')
+files={}
+for p in root.rglob('*'):
+ r=p.relative_to(root)
+ if any(s in ('.git','__pycache__','.pytest_cache') for s in r.parts): continue
+ if p.is_symlink(): raise SystemExit('symlink artifact')
+ if p.is_file(): files[r.as_posix()]=base64.b64encode(p.read_bytes()).decode()
+print(json.dumps(files))
+""".replace("RELATIVE",relative)
+        return json.loads(self.exec(name,["python3","-c",script]))
 
     def destroy(self, name: str):
         self.api("DELETE", f"/v1/sprites/{safe_name(name)}")
+
+
+class Peer:
+    def __init__(self, base_url: str, transport=http, *, local=False):
+        parsed = urlsplit(base_url)
+        if parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/"):
+            raise ValueError("invalid peer URL")
+        if not (local and parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")) and (parsed.scheme != "https" or not parsed.hostname or not parsed.hostname.endswith(".sprites.app")):
+            raise ValueError("HTTPS Sprite peer required")
+        self.base_url, self.transport = base_url.rstrip("/"), transport
+
+    def courtship(self, data):
+        return self.transport("POST", self.base_url + "/courtship", data, {"Content-Type": "application/json"})
+
+    def task(self, task_id: str):
+        return self.transport("POST", self.base_url + "/task", {"task_id": task_id}, {"Content-Type": "application/json"})

@@ -1,0 +1,23 @@
+{
+  "scope": "Historical task/grader validation only; no model contestants and no benchmark claim",
+  "tasks": [
+    {
+      "task_id": "optional-value",
+      "kind": "A",
+      "error": "ValueError",
+      "reference_passed": false
+    },
+    {
+      "task_id": "environment-flags",
+      "kind": "B",
+      "error": "ValueError",
+      "reference_passed": false
+    },
+    {
+      "task_id": "default-map-tuples",
+      "kind": "Mixed",
+      "error": "ValueError",
+      "reference_passed": false
+    }
+  ]
+}

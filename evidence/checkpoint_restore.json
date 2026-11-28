@@ -1,0 +1,6 @@
+{
+  "scope": "Live checkpoint/restore infrastructure smoke; not a model birth test",
+  "checkpoint": "v2",
+  "marker_removed": true,
+  "agent_id": "parent-a"
+}

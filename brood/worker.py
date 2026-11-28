@@ -67,7 +67,7 @@ def from_config(config: Path) -> Worker:
     genome=load(root/data["genome"])
     allow_shell=Path("/.sprite/api.sock").exists()
     from .execution import Bubblewrap
-    execution=Bubblewrap().verify()
+    execution=Bubblewrap(sudo=True).verify()
     return Worker(root,genome,model,tasks,Ledger(root/".runtime/events.jsonl"),token_cap=data["token_cap"],
                   timeout=data["timeout"],spend_cap=data["spend_cap"],allow_shell=allow_shell,execution=execution,
                   family_budget_lease=data.get("family_budget_lease"))

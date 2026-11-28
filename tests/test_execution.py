@@ -30,3 +30,9 @@ def test_unverified_sandbox_cannot_enable_live_worker(tmp_path):
     worker=Worker(tmp_path,load(Path("genomes/parent_a")),model,{},Ledger(tmp_path/"events"),execution=Bubblewrap())
     with pytest.raises(Refused):
         worker.run("any")
+
+
+def test_generated_processes_have_no_proc_filesystem(tmp_path):
+    command=Bubblewrap().command(tmp_path,["python3","-c","pass"])
+    assert "--proc" not in command
+    assert any(command[i:i+2]==["--dir","/proc"] for i in range(len(command)-1))

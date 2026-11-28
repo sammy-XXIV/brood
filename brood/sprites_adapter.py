@@ -218,7 +218,19 @@ class CLI:
             return [json.loads(line) for line in output.splitlines() if line.strip()]
 
     def exec(self, name: str, argv: list[str], *, stdin=None, timeout=120):
-        return self.call(["exec", "-s", safe_name(name), "--http-post", "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
+        if len(argv)>=3 and argv[0] in ("python3","python") and argv[1]=="-c" and stdin is not None:
+            import base64
+            if len(stdin.encode())>16000:
+                raise AdapterError("large inputs require file transfer")
+            code=base64.b64encode(argv[2].encode()).decode()
+            data=base64.b64encode(stdin.encode()).decode()
+            argv=[*argv[:2],"import base64,io,sys;sys.stdin=io.StringIO(base64.b64decode('"+data+"').decode());exec(base64.b64decode('"+code+"'))",*argv[3:]]
+            stdin=None
+        if len(argv)>=3 and argv[0] in ("python3","python") and argv[1]=="-c" and "\n" in argv[2]:
+            import base64
+            encoded=base64.b64encode(argv[2].encode()).decode()
+            argv=[*argv[:2],"import base64;exec(base64.b64decode('"+encoded+"'))",*argv[3:]]
+        return self.call(["exec", "-s", safe_name(name), "--no-port-forward", "--", *argv], stdin=stdin, timeout=timeout)
 
     def checkpoint(self, name: str) -> str:
         events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoint",{"comment":"BROOD before birth"})
@@ -290,12 +302,24 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             self.api("PUT",f"/v1/sprites/{name}/services/brood",{"cmd":"python3","args":["-m","brood.server","--runtime","runtime_config.json"],"dir":"/home/sprite/brood","needs":[],"http_port":8080})
 
     def install_files(self,name: str,files: dict[str,str]):
-        import base64
+        import tempfile
+        import zipfile
+        from .genome import SECRET
         for relative in files:
             if Path(relative).is_absolute() or ".." in Path(relative).parts:
                 raise ValueError("unsafe install path")
-        script="import sys,json,pathlib; root=pathlib.Path('/home/sprite/brood'); files=json.load(sys.stdin); [(p.parent.mkdir(parents=True,exist_ok=True),p.write_text(v)) for k,v in files.items() for p in [root/k]]"
-        return self.exec(name,["python3","-c",script],stdin=json.dumps(files))
+            if SECRET.search(files[relative]):
+                raise ValueError("credential pattern in upload")
+        remote="/tmp/brood-upload-"+uuid.uuid4().hex+".zip"
+        with tempfile.TemporaryDirectory(prefix="brood-upload-") as directory:
+            archive=Path(directory)/"app.zip"
+            with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as output:
+                output.writestr("files.json",json.dumps(files))
+            path=f"/v1/sprites/{safe_name(name)}/fs/write?"+urlencode({"path":remote,"workingDir":"/","mkdir":"true"})
+            self.call(["api",path,"--","--request","PUT","--header","Content-Type: application/octet-stream",
+                       "--data-binary","@"+str(archive),"--fail","--silent","--show-error"])
+            script="import zipfile,json,pathlib; root=pathlib.Path('/home/sprite/brood'); files=json.loads(zipfile.ZipFile('"+remote+"').read('files.json')); [(p.parent.mkdir(parents=True,exist_ok=True),p.write_text(v)) for k,v in files.items() for p in [root/k]]; pathlib.Path('"+remote+"').unlink()"
+            return self.exec(name,["python3","-c",script])
 
     def private_post(self,name: str,route: str,data: dict):
         if route not in ("/task","/courtship","/kill"):

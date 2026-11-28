@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-11-28T00:55:21.487549+00:00",
+  "sprite_name": "brood-parent-a",
+  "sprite_url": "https://brood-parent-a-3kx3.sprites.app",
+  "url_auth": "sprite",
+  "health_agent_id": "parent-a",
+  "credential_pattern_findings": 0,
+  "scan_scope": "Sprite application workspace and current process environment",
+  "connector_discovery_verified": true,
+  "active_connections": 0,
+  "credential_rotation": "original login credential revoked; replacement scoped to brood- and kept outside Sprite",
+  "model_calls_verified": false,
+  "real_pr_verified": false
+}

@@ -13,19 +13,20 @@ class ExecutionUnavailable(RuntimeError):
 
 class Bubblewrap:
     """Networkless Linux tool process; app/controller files and Sprite sockets are absent."""
-    def __init__(self, binary="bwrap", dependencies="/opt/brood-deps"):
+    def __init__(self, binary="bwrap", dependencies="/opt/brood-deps", *, sudo=False):
         self.binary,self.dependencies=binary,dependencies
+        self.sudo=sudo
         self.verified=False
 
     def command(self,workspace: Path,argv: list[str]) -> list[str]:
         root=Path(workspace).resolve()
-        args=[self.binary,"--unshare-all","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv"]
+        args=(["sudo","-n"] if self.sudo else [])+[self.binary,"--unshare-all","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv"]
         for name in ("/usr","/bin","/lib","/lib64"):
             if Path(name).exists():
                 args += ["--ro-bind",name,name]
         if Path(self.dependencies).is_dir():
             args += ["--ro-bind",self.dependencies,self.dependencies]
-        args += ["--proc","/proc","--dev","/dev","--tmpfs","/tmp","--dir","/home",
+        args += ["--dir","/proc","--dev","/dev","--tmpfs","/tmp","--dir","/home",
                  "--bind",str(root),"/workspace","--chdir","/workspace",
                  "--setenv","PATH","/usr/local/bin:/usr/bin:/bin","--setenv","HOME","/tmp",
                  "--setenv","PYTHONPATH",self.dependencies+":/workspace/src:/workspace",

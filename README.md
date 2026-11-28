@@ -2,7 +2,7 @@
 
 One personal agent fails a GitHub issue. Two agents exchange summaries and consent to a pairing. A child inherits their prompts and lessons, receives exactly one mutation, passes a birth test, and can then receive the failed task. Tests decide whether its patch earns a PR.
 
-**Current status: working local rehearsal, incomplete live build.** No real Sprite, connector request, PR, or model benchmark has been verified yet. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
+**Current status: real Sprite deployed; local rehearsal works; live build incomplete.** The private agent service runs at https://brood-parent-a-3kx3.sprites.app. Remote health, credential-pattern scanning and an actual checkpoint/restore smoke are verified. No model/GitHub connector, real PR or model benchmark has been verified yet. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
 
 ## Run locally
 
@@ -75,14 +75,16 @@ Enable an OpenRouter connector and, for PR publication, a GitHub connector in th
 
 The default smoke-test model is `openai/gpt-4.1-mini`; the conservative pricing bound is USD 4 per million total tokens. This is an operator-configurable reservation ceiling, not a current-price claim. Availability, pricing bounds, connector access and usage reporting must be verified before a live benchmark.
 
-The current Windows installer release (`2026-11-03`) was installed but blocked by Application Control on this computer. The older CLI explicitly linked by the official manual installation page (`v0.0.1-rc48`) runs. No security policy was changed. Fly web sign-in succeeded, but explicit CLI authorization has not completed.
+The current Windows installer release (`2026-11-03`) was installed but blocked by Application Control on this computer. The older CLI explicitly linked by the official manual installation page (`v0.0.1-rc48`) runs. No security policy was changed. Fly authorization is complete. The original login credential was replaced with a `brood-` scoped operator credential and revoked; the replacement was not printed or copied to a Sprite.
+
+Live verification exposed two older Windows CLI incompatibilities: HTTP execution reported missing exit frames, and `file push` converted a Linux destination into a Windows path. The adapter now uses documented WebSocket execution and the documented raw filesystem-write API. Uploads exclude credentials; an unknown exit status is never treated as success.
 
 Sprites features used by the adapters:
 
 - **HTTPS URL:** TLS terminates at Fly; the service listens on 8080. Runtime task URLs must remain private. Public visitor mode exposes summaries only.
-- **Sleep/wake:** the service definition is persistent and is intended to restart when an incoming request wakes the Sprite. This behavior is not yet demonstrated live.
+- **Sleep/wake:** the service definition is persistent and is intended to restart when an incoming request wakes the Sprite. Service restart after a real checkpoint restore is verified; request-triggered cold wake has not yet been independently measured.
 - **Persistent filesystem:** installed application files and genomes survive ordinary sleeps.
-- **Checkpoint/restore:** complete NDJSON progress is required. A child copies the checkpointed app from the documented read-only checkpoint mount into a separate Sprite. This is application inheritance, not an undocumented full-VM clone. Failed birth restores the parent and destroys the child.
+- **Checkpoint/restore:** complete NDJSON progress is required. A real checkpoint restored the application and removed a post-checkpoint canary; evidence is in `evidence/checkpoint_restore.json`. A child copies the checkpointed app from the documented read-only checkpoint mount into a separate Sprite. This is application inheritance, not an undocumented full-VM clone. The complete failed-birth sequence remains locally verified only.
 - **Connectors:** OpenRouter and GitHub adapters use discovered gateway URLs. No connector call has yet been verified on this account.
 
 ## Limits and execution
@@ -91,7 +93,7 @@ Defaults are population 8, three birth attempts per hour, and a USD 5 family cei
 
 Live workers additionally require a one-use budget allocation from the external controller and a verified Bubblewrap execution boundary. Generated commands and tests must have no network, Sprite management sockets, host home directory or controller state. A failed isolation probe refuses execution. Worker allocations are removed after checkpoint restoration and never silently reused. Linux/Sprite compatibility of this boundary remains unverified; Windows fakes do not establish it.
 
-`scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The actual Sprite scan is still pending.
+`scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The real Sprite workspace/environment scan returned zero credential-pattern findings; see `evidence/sprite_smoke.json`.
 
 ## Benchmark and results
 
@@ -122,11 +124,11 @@ There is no mean or range to report until measurements exist. The preregistered 
 
 ## Limitations and remaining acceptance gates
 
-- Real account authorization, Sprite creation, connector use, wake behavior, remote secret scan, PR loop and rollback have not been demonstrated.
+- Account authorization, real Sprite/service creation, remote health/secret scan and a live checkpoint restore are demonstrated. Connector use, request-triggered cold wake, the PR loop and full failed-birth rollback remain unverified.
 - The full live orchestration/issue-watcher and benchmark execution adapters still need integration and live verification. `scripts/demo.sh` without `--local` deliberately refuses instead of presenting mocks as real.
-- The Linux isolation policy is implemented behind an adapter but has not been tested on a Sprite. Live execution remains fail closed until it passes.
+- The Linux isolation policy was probed on the Sprite and rejected the environment. Bubblewrap is installed, but its probe does not pass the platform's namespace/mount restrictions. Live generated-code execution remains fail closed; no model-generated code has been run there.
 - General malicious Python can manipulate the interpreter that runs its tests. Known harness edits/forgeries are rejected, but this grader is not a security proof against arbitrary hostile Python. An independent integrity review of scored patches remains necessary before a headline performance claim.
 - Historical public bugs may already be in a base model's training data. Three seeds and eight held-out tasks would still be a small, noisy sample.
-- No benchmark scores, spending, PRs, Sprite URLs or Linux verification results have been invented. Unit/integration tests and the fake-services rehearsal are the only completed execution evidence so far.
+- No benchmark scores, spending, PRs, Sprite URLs or Linux verification results have been invented. Completed evidence comprises unit/integration tests, the labeled fake-services rehearsal and the narrow live infrastructure checks above.
 
 See [DECISIONS.md](DECISIONS.md) for assumptions and setup observations, and [PLAN.md](PLAN.md) for the prescribed build order.

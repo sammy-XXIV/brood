@@ -1,0 +1,9 @@
+{
+  "worker": "brood-execution-3",
+  "checkpoint": "v2",
+  "native_restore_accept_seconds": 3.6710000000020955,
+  "native_restore_verified_seconds": 4.875,
+  "canary_removed": true,
+  "scope": "unscored empty execution worker transport check",
+  "api_restore_seconds": 8.5
+}

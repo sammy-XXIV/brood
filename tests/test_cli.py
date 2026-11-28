@@ -1,5 +1,15 @@
 from brood.sprites_adapter import CLI
 
+
+def test_cli_output_uses_utf8_for_unicode_progress(monkeypatch):
+    import subprocess
+    from types import SimpleNamespace
+    def run(*args,**kwargs):
+        assert kwargs['encoding']=='utf-8'
+        return SimpleNamespace(returncode=0,stdout='Checkpoint created ✓',stderr='')
+    monkeypatch.setattr(subprocess,'run',run)
+    assert CLI('unused').call(['checkpoint','create'])=='Checkpoint created ✓'
+
 def test_multiline_python_exec_is_encoded(monkeypatch):
     cli=CLI("sprite")
     seen=[]
@@ -122,3 +132,29 @@ def test_checkpoint_keeps_worker_awake_and_uses_lifecycle_deadline(monkeypatch):
     monkeypatch.setattr(cli,'api',api)
     assert cli.checkpoint('brood-worker')=='v5'
     assert seen==['POST','checkpoint','DELETE']
+
+
+def test_checkpoint_copy_exports_a_restored_parent_without_requiring_mounts(monkeypatch):
+    import base64,json
+    cli=CLI('unused');seen=[]
+    monkeypatch.setattr(cli,'restore',lambda *args:seen.append('restore'))
+    def execute(name,argv,**kwargs):
+        assert '/.sprite/checkpoints/' not in argv[2]
+        seen.append('export')
+        return base64.b64encode(json.dumps({'brood/server.py':'pass'}).encode()).decode()
+    monkeypatch.setattr(cli,'exec',execute)
+    monkeypatch.setattr(cli,'create',lambda *args,**kwargs:seen.append('create') or {'id':'owned-child'})
+    monkeypatch.setattr(cli,'install_files',lambda *args:seen.append('install'))
+    assert cli.create_from_checkpoint('brood-parent-a','v2','brood-child-one')['id']=='owned-child'
+    assert seen==['restore','export','create','install']
+
+
+def test_checkpoint_copy_accepts_an_explicit_operator_broker_provisioner(monkeypatch):
+    import base64,json
+    provisioned=[]
+    cli=CLI('unused',broker_provisioner=lambda name:provisioned.append(name) or {'id':'owned'})
+    monkeypatch.setattr(cli,'restore',lambda *args:None)
+    monkeypatch.setattr(cli,'exec',lambda *args,**kwargs:base64.b64encode(json.dumps({'brood/agent.py':'pass'}).encode()).decode())
+    monkeypatch.setattr(cli,'install_files',lambda *args:None)
+    cli.create_from_checkpoint('brood-parent-a','v2','brood-child-one')
+    assert provisioned==['brood-child-one']

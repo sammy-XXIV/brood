@@ -42,14 +42,23 @@ def test_agent_cannot_self_declare_green(tmp_path):
     assert agent.run("fix")["tests_passed"] is False
 
 
-def test_failed_test_evidence_survives_step_exhaustion_but_not_a_later_edit(tmp_path):
+def test_final_verification_replaces_test_evidence_after_a_later_edit(tmp_path):
+    (tmp_path/'value.py').write_text('x=0')
     actions=[reply({"tool":"run_tests","args":{}}),reply({"tool":"write_file","args":{"path":"value.py","content":"x=2"}})]
-    workspace=Workspace(tmp_path,[sys.executable,"-c","raise SystemExit(1)"])
+    workspace=Workspace(tmp_path,[sys.executable,"-c","from value import x; assert x==2"])
     genome=load(Path("genomes/parent_a"))
     first=Agent(genome,LocalFake(actions),workspace,Ledger(tmp_path/"events1")).run("fix",max_steps=1)
     assert first["tests_ran"] and first["test_exit_code"]==1
     second=Agent(genome,LocalFake(actions),workspace,Ledger(tmp_path/"events2")).run("fix",max_steps=2)
-    assert not second["tests_ran"] and second["test_exit_code"] is None
+    assert second["tests_ran"] and second["test_exit_code"]==0 and second['tests_passed']
+
+
+def test_killed_agent_does_not_run_final_verification(tmp_path):
+    workspace=Workspace(tmp_path,[sys.executable,'-c','pass'],stop=lambda:True)
+    workspace.run_tests=lambda *_:pytest.fail('killed agent must not start tests')
+    agent=Agent(load(Path('genomes/parent_a')),LocalFake([]),workspace,Ledger(tmp_path/'events'))
+    result=agent.run('fix')
+    assert not result['tests_ran'] and result['result']=='refused'
 
 
 def test_file_tool_can_read_bounded_ranges_in_large_repository_files(tmp_path):

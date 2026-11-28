@@ -4,5 +4,9 @@
   "controller_routes_refused": true,
   "summary_only_handshake_from_parent_sprite": true,
   "demo_scores_pending": true,
-  "connector_label_pending": true
+  "connector_label_pending": false,
+  "github_connector_verified": true,
+  "openrouter_connector_verified": true,
+  "smoke_tokens": 13,
+  "smoke_cost_usd": 7.6e-06
 }

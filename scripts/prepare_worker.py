@@ -37,14 +37,20 @@ def prepare(cli, name: str, record: Path, base_record: Path, limits, *, wheels=P
         if not packages:
             raise ValueError("download pinned pytest wheels on the operator computer first")
         cli.install_bytes(name,packages)
-        script="""import subprocess,pathlib,json,sys
+        script="""import subprocess,pathlib,json,sys,zipfile,shutil
 root=pathlib.Path('/home/sprite/brood/.runtime/grader-venv')
-commands=[['python3','-m','venv',str(root)],[str(root/'bin/python'),'-m','pip','--disable-pip-version-check','install','--no-index','--find-links','/home/sprite/brood/.runtime/wheels','pytest==8.4.2']]
-for argv in commands:
- r=subprocess.run(argv,capture_output=True,text=True,timeout=90)
- if r.returncode: raise SystemExit('offline environment setup failed')
+if root.is_symlink() or root.resolve()!=root:raise ValueError('unsafe grader environment')
+if root.exists():shutil.rmtree(root)
+subprocess.run(['python3','-m','venv','--without-pip',str(root)],capture_output=True,check=True,timeout=90)
+site=pathlib.Path(subprocess.check_output([str(root/'bin/python'),'-c','import sysconfig;print(sysconfig.get_path("purelib"))'],text=True).strip())
+for wheel in pathlib.Path('/home/sprite/brood/.runtime/wheels').glob('*.whl'):
+ if not wheel.name.endswith('-none-any.whl'):raise ValueError('pure Python wheels required')
+ with zipfile.ZipFile(wheel) as archive:
+  if any(name.startswith('/') or '..' in pathlib.PurePosixPath(name).parts for name in archive.namelist()):raise ValueError('unsafe wheel')
+  archive.extractall(site)
 r=subprocess.run([str(root/'bin/python'),'-m','pytest','--version'],capture_output=True,text=True,check=True)
-print(json.dumps({'python':str(root/'bin/python'),'python_version':sys.version.split()[0],'pytest':r.stdout.strip()}))
+if r.stdout.strip()!='pytest 8.4.2':raise ValueError('pinned pytest required')
+print(json.dumps({'python':str(root/'bin/python'),'python_version':sys.version.split()[0],'pytest':r.stdout.strip(),'minimal_venv_without_pip':True}))
 """
         environment=json.loads(cli.exec(name,["python3","-c",script],timeout=220))
         checkpoint=cli.checkpoint(name)

@@ -20,15 +20,10 @@ def baseline(tools: list[dict]) -> Genome:
     return original("baseline","Baseline","Fix the Python issue using the available tools. Verify the tests and preserve existing behavior.",tools)
 
 
-def control(model,dev: list[dict],tools: list[dict],preparation_token_cap: int,limits,ledger,*,parents=None) -> Genome:
+def control(model,dev: list[dict],tools: list[dict],preparation_token_cap: int,limits,ledger) -> Genome:
     if not dev or any(task.get("split")!="dev" for task in dev):
         raise ValueError("control preparation accepts dev tasks only")
-    if parents is not None:
-        if len(parents)!=2 or parents[0].meta['id']==parents[1].meta['id']:
-            raise ValueError('two distinct parent genomes required')
-        payload={'parents':[{'prompt':validate(p).prompt,'tools':p.tools,'memory':p.memory} for p in parents]}
-    else:
-        payload=[{key:task[key] for key in ("id","kind","issue")} for task in dev]
+    payload=[{key:task[key] for key in ("id","kind","issue")} for task in dev]
     messages=[{"role":"system","content":"Write one specialist system prompt for a Python coding agent, at most 4000 characters. Use the supplied dev experience to choose its reasoning style. Return the prompt text only. Do not solve tasks."},
               {"role":"user","content":json.dumps(payload)}]
     context_bound=len(json.dumps(messages).encode())+32

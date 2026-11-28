@@ -223,15 +223,16 @@ class CLI:
     """Host-side CLI transport. No token or inherited environment is sent to exec."""
     is_fake = False
 
-    def __init__(self, executable="sprite", org=None):
+    def __init__(self, executable="sprite", org=None, *, broker_provisioner=None):
         if os.environ.get("SPRITE") or Path("/.sprite/api.sock").exists():
             raise AdapterError("control-plane CLI forbidden inside Sprite")
         self.executable, self.org = executable, org
+        self.broker_provisioner=broker_provisioner
 
     def call(self, args: list[str], *, stdin: str | None = None, timeout=120) -> str:
         argv = [self.executable] + (["-o", self.org] if self.org else []) + args
         try:
-            result = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=timeout)
+            result = subprocess.run(argv, input=stdin, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
         except (OSError, subprocess.TimeoutExpired):
             raise AdapterError("Sprites CLI unavailable or timeout") from None
         if result.returncode:
@@ -413,9 +414,10 @@ print(json.dumps(redact(result)))
     def create_from_checkpoint(self,parent: str,checkpoint: str,child: str):
         if not re.fullmatch(r"v\d+",checkpoint):
             raise ValueError("invalid checkpoint")
-        # No undocumented clone endpoint: copy the app from the documented read-only mount.
+        # Restore first: read-only checkpoint mounts are unavailable on some runtimes.
+        self.restore(parent,checkpoint)
         script="""import pathlib,json,base64
-root=pathlib.Path('/.sprite/checkpoints/CHECKPOINT/home/sprite/brood')
+root=pathlib.Path('/home/sprite/brood')
 if not root.is_dir(): raise SystemExit('checkpoint workspace unavailable')
 files={}
 for path in root.rglob('*'):
@@ -425,7 +427,7 @@ for path in root.rglob('*'):
  if path.is_symlink(): raise SystemExit('symlink checkpoint file')
  if path.is_file(): files[relative.as_posix()]=path.read_text()
 print(base64.b64encode(json.dumps(files).encode()).decode())
-""".replace("CHECKPOINT",checkpoint)
+"""
         payload=self.exec(parent,["python3","-c",script]).strip()
         import base64
         files=json.loads(base64.b64decode(payload,validate=True))
@@ -435,7 +437,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             configuration=json.loads(files["runtime_config.json"])
             configuration.pop("family_budget_lease",None)
             files["runtime_config.json"]=json.dumps(configuration)
-        resource=self.create(child, labels=("brood-model",))
+        resource=self.broker_provisioner(child) if self.broker_provisioner else self.create(child, labels=("brood-model",))
         try:
             self.install_files(child,files)
         except Exception:

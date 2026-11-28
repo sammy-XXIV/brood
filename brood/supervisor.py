@@ -22,7 +22,7 @@ class Supervisor:
         birth_dev = config.get("purpose") == "birth" and config.get("task_id") in config.get("registered_dev_ids", [])
         if not self.limits.is_active(self.broker) and not birth_dev:
             raise Refused("broker has not passed birth gate")
-        with self.limits.resource_lease(self.worker):
+        with self.limits.resource_lease(self.broker),self.limits.resource_lease(self.worker):
             return self._attempt(config, checkpoint=checkpoint, candidate=candidate, test_command=test_command)
 
     def _attempt(self, config: dict, *, checkpoint: str, candidate: str, test_command: list[str]):

@@ -29,10 +29,11 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
     limits.reserve_birth(identifier)
     checkpoint, spawned = None, False
     try:
-        checkpoint = sprites.checkpoint(parent_sprite)
-        ledger.log("checkpoint_created", sprite=parent_sprite, checkpoint=checkpoint)
-        workspace = sprites.create_from_checkpoint(parent_sprite, checkpoint, identifier)
-        spawned = True
+        with limits.resource_lease(parent_sprite):
+            checkpoint = sprites.checkpoint(parent_sprite)
+            ledger.log("checkpoint_created", sprite=parent_sprite, checkpoint=checkpoint)
+            workspace = sprites.create_from_checkpoint(parent_sprite, checkpoint, identifier)
+            spawned = True
         save(child, child_dir)
         sprites.prepare_child(child,activate=False)
         ledger.log("birth_started", child=identifier, checkpoint=checkpoint)
@@ -54,7 +55,8 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
         cleanup_ok = True
         if checkpoint is not None:
             try:
-                sprites.restore(parent_sprite, checkpoint)
+                with limits.resource_lease(parent_sprite):
+                    sprites.restore(parent_sprite, checkpoint)
                 ledger.log("checkpoint_restored", sprite=parent_sprite, checkpoint=checkpoint)
             except Exception:
                 cleanup_ok = False

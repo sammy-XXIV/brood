@@ -1,21 +1,8 @@
 {
-  "updated_at": "2026-11-28T00:08:33.305636+00:00",
-  "simulation": true,
-  "killed": true,
+  "updated_at": "2026-11-28T17:54:33.961025+00:00",
+  "simulation": false,
+  "killed": false,
   "family": [
-    {
-      "id": "child-f19daed609e6",
-      "name": "Broodling",
-      "parents": [
-        "parent-a",
-        "parent-b"
-      ],
-      "generation": 1,
-      "born_at": "2026-11-28T00:08:29.639089+00:00",
-      "sprite_url": "",
-      "birth_score": 1.0,
-      "mutation": "Prefer a concrete boundary example before proposing a change."
-    },
     {
       "id": "parent-a",
       "name": "Ada",
@@ -32,7 +19,7 @@
       "parents": [],
       "generation": 0,
       "born_at": "2026-11-28T00:00:00Z",
-      "sprite_url": "",
+      "sprite_url": "https://brood-parent-b-3kx3.sprites.app",
       "birth_score": null,
       "mutation": ""
     }
@@ -41,262 +28,622 @@
   "attempts": 0,
   "events": [
     {
-      "at": "2026-11-28T00:08:25.668776+00:00",
+      "at": "2026-11-28T05:00:50.033728+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:00:55.668786+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:01:01.396694+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:01:27.286287+00:00",
+      "event": "remote_tool",
+      "tool": "write_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:02:18.985172+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:02:48.829830+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:02:48.866815+00:00",
       "event": "spend_settled",
-      "cost_usd": 0
+      "cost_usd": 0.0015792
     },
     {
-      "at": "2026-11-28T00:08:25.672823+00:00",
-      "event": "agent_step",
-      "agent": "parent-a",
-      "step": 0,
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:26.985724+00:00",
-      "event": "task_result",
-      "agent": "parent-a",
-      "result": "failed",
+      "at": "2026-11-28T05:02:48.875785+00:00",
+      "event": "remote_result",
+      "broker": "brood-parent-a",
+      "result": "refused",
       "tests_passed": false,
-      "tests_ran": true,
-      "test_exit_code": 1,
-      "run_id": "b9744ed482eb4b6f89899191b144f5fe",
-      "task_id": "empty-input",
-      "lesson": "Reproduce empty input",
-      "tokens": 100,
-      "cost_usd": 0.0,
-      "seconds": 1.3589999999999236,
-      "fake": true
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "bde43fb7372e480a9980b69beb0c8240",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required, while preserving original behavior for other inputs.",
+      "tokens": 3483,
+      "cost_usd": 0.0015792000000000002,
+      "seconds": 180.0040070709997,
+      "fake": false,
+      "accounted_cost_usd": 0.0015792,
+      "agent": "parent-a"
     },
     {
-      "at": "2026-11-28T00:08:27.033392+00:00",
-      "event": "courtship_accepted",
-      "peer": "parent-a"
-    },
-    {
-      "at": "2026-11-28T00:08:29.485860+00:00",
-      "event": "courtship_completed",
-      "parents": [
-        "parent-a",
-        "parent-b"
-      ],
-      "scores": {
-        "parent-a": 0.0,
-        "parent-b": 0.0
-      }
-    },
-    {
-      "at": "2026-11-28T00:08:29.635207+00:00",
-      "event": "spend_settled",
-      "cost_usd": 0
-    },
-    {
-      "at": "2026-11-28T00:08:29.648095+00:00",
-      "event": "crossover_completed",
-      "child": "child-f19daed609e6",
-      "parents": [
-        "parent-a",
-        "parent-b"
-      ],
-      "mutation": "Prefer a concrete boundary example before proposing a change.",
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:29.662461+00:00",
-      "event": "birth_reserved",
-      "child": "child-f19daed609e6"
-    },
-    {
-      "at": "2026-11-28T00:08:29.700041+00:00",
-      "event": "checkpoint_created",
-      "sprite": "parent-a",
-      "checkpoint": "v1"
-    },
-    {
-      "at": "2026-11-28T00:08:29.717184+00:00",
-      "event": "birth_started",
-      "child": "child-f19daed609e6",
-      "checkpoint": "v1"
-    },
-    {
-      "at": "2026-11-28T00:08:29.755282+00:00",
-      "event": "spend_settled",
-      "cost_usd": 0
-    },
-    {
-      "at": "2026-11-28T00:08:29.758532+00:00",
-      "event": "agent_step",
-      "agent": "child-f19daed609e6",
-      "step": 0,
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:29.765766+00:00",
-      "event": "tool_step",
-      "agent": "child-f19daed609e6",
-      "tool": "write_file",
-      "step": 0
-    },
-    {
-      "at": "2026-11-28T00:08:29.816107+00:00",
-      "event": "spend_settled",
-      "cost_usd": 0
-    },
-    {
-      "at": "2026-11-28T00:08:29.819877+00:00",
-      "event": "agent_step",
-      "agent": "child-f19daed609e6",
-      "step": 1,
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:30.860753+00:00",
+      "at": "2026-11-28T05:02:48.882596+00:00",
       "event": "task_result",
-      "agent": "child-f19daed609e6",
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "bde43fb7372e480a9980b69beb0c8240",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required, while preserving original behavior for other inputs.",
+      "tokens": 3483,
+      "cost_usd": 0.0015792000000000002,
+      "seconds": 180.0040070709997,
+      "fake": false,
+      "accounted_cost_usd": 0.0015792,
+      "agent": "parent-a"
+    },
+    {
+      "at": "2026-11-28T05:04:56.675123+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "80320adcb73f455ea19c482569895c8f",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-28T05:05:38.595163+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:05:47.044349+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:06:14.559097+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:06:21.690244+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:06:29.127019+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:10:18.260886+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "1ecd458125ed48d5ab74ade6e37f19b2",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-28T05:10:47.762510+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:10:52.002325+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:10:56.319270+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:11:02.976637+00:00",
+      "event": "remote_tool",
+      "tool": "write_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:11:09.989979+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:11:15.440833+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T05:11:17.238072+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0014368
+    },
+    {
+      "at": "2026-11-28T05:11:17.243712+00:00",
+      "event": "remote_result",
+      "broker": "brood-parent-a",
       "result": "solved",
       "tests_passed": true,
       "tests_ran": true,
       "test_exit_code": 0,
-      "run_id": "9d531e5cb7c8440e8d36037fe369b0bb",
-      "task_id": "9d531e5cb7c8440e8d36037fe369b0bb",
-      "lesson": "Check empty inputs before indexing",
-      "tokens": 200,
-      "cost_usd": 0.0,
-      "seconds": 1.125,
-      "fake": true
+      "run_id": "2bdd7d8fbac54b99a905f8e884bc293f",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required by the tests, while preserving the original behavior for other inputs.",
+      "tokens": 3145,
+      "cost_usd": 0.0014367999999999998,
+      "seconds": 53.998350498000036,
+      "fake": false,
+      "accounted_cost_usd": 0.0014368,
+      "agent": "parent-a"
     },
     {
-      "at": "2026-11-28T00:08:30.922323+00:00",
-      "event": "birth_passed",
-      "child": "child-f19daed609e6",
-      "scores": {
-        "A": 1.0,
-        "B": 1.0
-      },
-      "checkpoint": "v1",
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:30.982607+00:00",
-      "event": "spend_settled",
-      "cost_usd": 0
-    },
-    {
-      "at": "2026-11-28T00:08:30.986636+00:00",
-      "event": "agent_step",
-      "agent": "child-f19daed609e6",
-      "step": 0,
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:30.993739+00:00",
-      "event": "tool_step",
-      "agent": "child-f19daed609e6",
-      "tool": "write_file",
-      "step": 0
-    },
-    {
-      "at": "2026-11-28T00:08:31.017941+00:00",
-      "event": "spend_settled",
-      "cost_usd": 0
-    },
-    {
-      "at": "2026-11-28T00:08:31.019957+00:00",
-      "event": "agent_step",
-      "agent": "child-f19daed609e6",
-      "step": 1,
-      "tokens": 100,
-      "cost_usd": 0,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:31.987657+00:00",
+      "at": "2026-11-28T05:11:17.250514+00:00",
       "event": "task_result",
-      "agent": "child-f19daed609e6",
       "result": "solved",
       "tests_passed": true,
       "tests_ran": true,
       "test_exit_code": 0,
-      "run_id": "f4375a2d033b420f8b028a71da919893",
-      "task_id": "f4375a2d033b420f8b028a71da919893",
-      "lesson": "Check empty inputs before indexing",
-      "tokens": 200,
-      "cost_usd": 0.0,
-      "seconds": 1.0470000000000255,
-      "fake": true
+      "run_id": "2bdd7d8fbac54b99a905f8e884bc293f",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required by the tests, while preserving the original behavior for other inputs.",
+      "tokens": 3145,
+      "cost_usd": 0.0014367999999999998,
+      "seconds": 53.998350498000036,
+      "fake": false,
+      "accounted_cost_usd": 0.0014368,
+      "agent": "parent-a"
     },
     {
-      "at": "2026-11-28T00:08:32.034919+00:00",
-      "event": "delegation_started",
-      "child": "child-f19daed609e6",
-      "task_id": "empty-input"
+      "at": "2026-11-28T10:25:27.805150+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 1395,
+      "previously_passing_tests": 1314
     },
     {
-      "at": "2026-11-28T00:08:33.069605+00:00",
-      "event": "delegation_completed",
-      "task_id": "empty-input",
-      "child": "child-f19daed609e6",
-      "artifact_hash": "3a95a586c872337519933b05ba02e408340d9e201b116fce35314b7ec7c09152",
-      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "result": "https://example.invalid/brood-demo/fixture/pull/1",
-      "tests_passed": true,
-      "lesson": "Check empty inputs before indexing",
-      "fake": true
+      "at": "2026-11-28T10:27:21.185726+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 1078,
+      "previously_passing_tests": 1299
     },
     {
-      "at": "2026-11-28T00:08:33.113855+00:00",
-      "event": "birth_reserved",
-      "child": "child-failing"
+      "at": "2026-11-28T10:29:22.784702+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 1456,
+      "previously_passing_tests": 896
     },
     {
-      "at": "2026-11-28T00:08:33.151506+00:00",
-      "event": "checkpoint_created",
-      "sprite": "parent-a",
-      "checkpoint": "v2"
+      "at": "2026-11-28T10:30:32.564048+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 1272,
+      "previously_passing_tests": 736
     },
     {
-      "at": "2026-11-28T00:08:33.168836+00:00",
-      "event": "birth_started",
-      "child": "child-failing",
-      "checkpoint": "v2"
-    },
-    {
-      "at": "2026-11-28T00:08:33.183075+00:00",
-      "event": "checkpoint_restored",
-      "sprite": "parent-a",
-      "checkpoint": "v2"
-    },
-    {
-      "at": "2026-11-28T00:08:33.200455+00:00",
-      "event": "birth_failed",
-      "child": "child-failing",
-      "reason": "BirthFailed",
-      "rollback_complete": true,
-      "fake": true
-    },
-    {
-      "at": "2026-11-28T00:08:33.204484+00:00",
-      "event": "limit_refused",
-      "reason": "population cap"
-    },
-    {
-      "at": "2026-11-28T00:08:33.246875+00:00",
+      "at": "2026-11-28T10:32:40.695961+00:00",
       "event": "kill_activated"
     },
     {
-      "at": "2026-11-28T00:08:33.250044+00:00",
+      "at": "2026-11-28T10:32:40.707931+00:00",
       "event": "limit_refused",
       "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:40:18.033494+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:42:49.337861+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:42:50.587664+00:00",
+      "event": "infrastructure_replacement_reserved",
+      "previous": "brood-execution",
+      "replacement": "brood-execution-2",
+      "family_still_killed": true
+    },
+    {
+      "at": "2026-11-28T10:42:50.590573+00:00",
+      "event": "infrastructure_retired",
+      "name": "brood-execution",
+      "id": "sprite-119dd5e4-8c29-4ebc-99df-96e5b29ec9fa",
+      "reason": "repeated HTTP 503 and restore timeout; no scored tasks"
+    },
+    {
+      "at": "2026-11-28T10:44:34.525362+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:44:58.588490+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:44:58.598302+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T10:49:26.840109+00:00",
+      "event": "operator_recovery_completed",
+      "resources": [
+        "brood-execution-2",
+        "brood-judge"
+      ],
+      "budget_preserved": true
+    },
+    {
+      "at": "2026-11-28T10:52:35.763837+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 320,
+      "previously_passing_tests": 737
+    },
+    {
+      "at": "2026-11-28T10:54:22.912453+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "26c7c9e0ccb74656bb91a70abc794ba3",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-28T10:55:06.145953+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": false,
+      "reason": "target or regression test failed",
+      "diff_bytes": 2277,
+      "previously_passing_tests": 585
+    },
+    {
+      "at": "2026-11-28T10:57:30.941503+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": false,
+      "reason": "target or regression test failed",
+      "diff_bytes": 11968,
+      "previously_passing_tests": 580
+    },
+    {
+      "at": "2026-11-28T11:00:59.762377+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 9033,
+      "previously_passing_tests": 807
+    },
+    {
+      "at": "2026-11-28T11:02:34.340555+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 299,
+      "previously_passing_tests": 738
+    },
+    {
+      "at": "2026-11-28T11:04:30.062463+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 3975,
+      "previously_passing_tests": 631
+    },
+    {
+      "at": "2026-11-28T11:06:18.134991+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 498,
+      "previously_passing_tests": 889
+    },
+    {
+      "at": "2026-11-28T11:09:50.649176+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "a45825480faa4d2d8445c3e4de7b9c48",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-28T11:09:57.694642+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:01.365324+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:17.084615+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:20.768883+00:00",
+      "event": "remote_tool",
+      "tool": "write_file",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:25.774922+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:29.501605+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "infrastructure-queue-smoke"
+    },
+    {
+      "at": "2026-11-28T11:10:30.547179+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0014876
+    },
+    {
+      "at": "2026-11-28T11:10:30.548192+00:00",
+      "event": "remote_result",
+      "broker": "brood-parent-a",
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "bb73e30be3084ed0a94b784910e7b43b",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to explicitly return 1 for inputs 0 and 1, satisfying the test requirements. This ensures the function meets the specified behavior without altering",
+      "tokens": 3233,
+      "cost_usd": 0.0014876,
+      "seconds": 36.085570748000464,
+      "fake": false,
+      "accounted_cost_usd": 0.0014876,
+      "agent": "parent-a",
+      "transport": "https"
+    },
+    {
+      "at": "2026-11-28T11:10:30.550206+00:00",
+      "event": "task_result",
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "bb73e30be3084ed0a94b784910e7b43b",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to explicitly return 1 for inputs 0 and 1, satisfying the test requirements. This ensures the function meets the specified behavior without altering",
+      "tokens": 3233,
+      "cost_usd": 0.0014876,
+      "seconds": 36.085570748000464,
+      "fake": false,
+      "accounted_cost_usd": 0.0014876,
+      "agent": "parent-a",
+      "transport": "https"
+    },
+    {
+      "at": "2026-11-28T11:11:37.934607+00:00",
+      "event": "infrastructure_smoke",
+      "benchmark_result": false,
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "bb73e30be3084ed0a94b784910e7b43b",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to explicitly return 1 for inputs 0 and 1, satisfying the test requirements. This ensures the function meets the specified behavior without altering",
+      "tokens": 3233,
+      "cost_usd": 0.0014876,
+      "seconds": 36.085570748000464,
+      "fake": false,
+      "accounted_cost_usd": 0.0014876,
+      "agent": "parent-a",
+      "transport": "https"
+    },
+    {
+      "at": "2026-11-28T11:15:19.176089+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 330,
+      "previously_passing_tests": 590
+    },
+    {
+      "at": "2026-11-28T11:18:12.163136+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 2106,
+      "previously_passing_tests": 1309
+    },
+    {
+      "at": "2026-11-28T11:20:16.325478+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 493,
+      "previously_passing_tests": 726
+    },
+    {
+      "at": "2026-11-28T11:21:01.579316+00:00",
+      "event": "task_checkpoint_prepared",
+      "task_id": "click-3084",
+      "checkpoint": "v14",
+      "source_sha256": "acc5795ba28d2a4da21c46ba279393336855e4da8af4e83b7838e5e4554c516c"
+    },
+    {
+      "at": "2026-11-28T11:22:28.356085+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 1488,
+      "previously_passing_tests": 871
+    },
+    {
+      "at": "2026-11-28T11:23:36.554947+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "1fc059c655ba48ff93088c73859ac4a8",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-28T11:24:31.470176+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 816,
+      "previously_passing_tests": 731
+    },
+    {
+      "at": "2026-11-28T11:24:50.689863+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "click-3084"
+    },
+    {
+      "at": "2026-11-28T11:25:13.850113+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "click-3084"
+    },
+    {
+      "at": "2026-11-28T11:25:19.391996+00:00",
+      "event": "remote_tool",
+      "tool": "read_file",
+      "task_id": "click-3084"
+    },
+    {
+      "at": "2026-11-28T11:26:02.466388+00:00",
+      "event": "judge_cleanup_failed",
+      "worker": "brood-judge",
+      "reason": "Sprites CLI failed (exit 28; timed out)"
+    },
+    {
+      "at": "2026-11-28T11:26:02.480186+00:00",
+      "event": "kill_activated"
+    },
+    {
+      "at": "2026-11-28T11:26:02.513576+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T11:26:02.519865+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T11:32:19.498153+00:00",
+      "event": "execution_cleanup_failed",
+      "worker": "brood-execution-2",
+      "reason": "Sprites CLI unavailable or timeout"
+    },
+    {
+      "at": "2026-11-28T11:32:19.504052+00:00",
+      "event": "kill_activated"
+    },
+    {
+      "at": "2026-11-28T12:25:19.912479+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    },
+    {
+      "at": "2026-11-28T17:33:13.143235+00:00",
+      "event": "operator_recovery_completed",
+      "resources": [
+        "brood-execution-2",
+        "brood-judge"
+      ],
+      "budget_preserved": true
+    },
+    {
+      "at": "2026-11-28T17:50:37.085704+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "passed": true,
+      "reason": "pass",
+      "diff_bytes": 816,
+      "previously_passing_tests": 731
+    },
+    {
+      "at": "2026-11-28T17:51:53.631719+00:00",
+      "event": "checkpoint_recovered_after_response_timeout",
+      "task_id": "click-3084",
+      "source_sha256": "acc5795ba28d2a4da21c46ba279393336855e4da8af4e83b7838e5e4554c516c",
+      "candidate": ".runtime/candidates/9d54e954c22d4d7eaccc32fc7e73f025",
+      "checkpoint": "v29",
+      "worker_id": "sprite-e441c948-a7c8-4b3f-b50e-fa2a577b6a5c"
+    },
+    {
+      "at": "2026-11-28T17:54:33.940274+00:00",
+      "event": "courtship_summary_verified",
+      "sprite": "brood-parent-b",
+      "url": "https://brood-parent-b-3kx3.sprites.app",
+      "controller_routes_refused": true,
+      "summary_only_handshake_from_parent_sprite": true,
+      "demo_scores_pending": true,
+      "connector_label_pending": true
+    },
+    {
+      "at": "2026-11-28T17:54:33.944097+00:00",
+      "event": "issue_watch_verified",
+      "repo": "sammy-XXIV/brood-click",
+      "task_id": "click-3084",
+      "branch": "brood/reproduce-3084",
+      "base_sha": "8f54f6e80e492f737fa3bcd573947b2e54e14ccd",
+      "issue_number": 1,
+      "issue_url": "https://github.com/sammy-XXIV/brood-click/issues/1",
+      "watch_verified": true
     }
   ],
   "claim": "Not established: no complete live held-out benchmark."

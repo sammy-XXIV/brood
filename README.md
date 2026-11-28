@@ -2,7 +2,7 @@
 
 One personal agent fails a GitHub issue. Two agents exchange summaries and consent to a pairing. A child inherits their prompts and lessons, receives exactly one mutation, passes a birth test, and can then receive the failed task. Tests decide whether its patch earns a PR.
 
-**Current status: real connector-backed agent works; live build incomplete.** The private agent service runs at https://brood-parent-a-3kx3.sprites.app. Real OpenRouter and GitHub requests, an isolated model/tool smoke task, credential-pattern scans and checkpoint/restore checks are verified. A real PR and scored model benchmark remain pending. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
+**Current status: both Parents use real connectors; live build incomplete.** Parent A runs privately at https://brood-parent-a-3kx3.sprites.app. Its watcher found a real historical reproduction issue in the owned fork, and an actual model attempt ended with pytest exit code 1. Parent B accepted a summary-only HTTPS handshake and verified OpenRouter and GitHub access. A born Child, real PR and scored model benchmark remain pending. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
 
 ## Run locally
 
@@ -85,7 +85,7 @@ Sprites features used by the adapters:
 - **HTTPS URL:** TLS terminates at Fly; the service listens on 8080. Runtime task URLs must remain private. Public visitor mode exposes summaries only.
 - **Sleep/wake:** the service definition is persistent and is intended to restart when an incoming request wakes the Sprite. Service restart after a real checkpoint restore is verified; request-triggered cold wake has not yet been independently measured.
 - **Persistent filesystem:** installed application files and genomes survive ordinary sleeps.
-- **Checkpoint/restore:** complete NDJSON progress is required. A real checkpoint restored the application and removed a post-checkpoint canary; evidence is in `evidence/checkpoint_restore.json`. A child copies the checkpointed app from the documented read-only checkpoint mount into a separate Sprite. This is application inheritance, not an undocumented full-VM clone. The complete failed-birth sequence remains locally verified only.
+- **Checkpoint/restore:** complete NDJSON progress is required. A real checkpoint restored the application and removed a post-checkpoint canary; evidence is in `evidence/checkpoint_restore.json`. The child adapter restores the parent's checkpoint before exporting its restored application into a separate Sprite. This avoids depending on read-only checkpoint mounts that were unavailable in later live checks. This is application inheritance, not an undocumented full-VM clone. The complete failed-birth sequence remains locally verified only.
 - **Connectors:** OpenRouter and GitHub adapters use discovered gateway URLs. A real GPT-4.1-mini call through OpenRouter returned the expected response using 21 tokens, with reported cost USD 0.0000156. This is infrastructure evidence, not a benchmark score.
 
 ## Limits and execution
@@ -104,9 +104,13 @@ A real unscored fixture task completed through this relay in 54 seconds: 3,145 t
 
 The registered private task API also completed a real fixture in 36 seconds, using 3,233 tokens at reported cost USD 0.0014876. Use `--transport https` for that owner-relayed path. It remains an infrastructure check, not a benchmark score.
 
-Subsequent timeouts prompted finite Tasks API holds around lifecycle operations and grading, plus bounded 300-second lifecycle deadlines. Agent task limits remain unchanged. Six consecutive real restore/prune/canary checks passed afterward; see `evidence/lifecycle_audit.json`. Later task checkpoint creation exceeded the ordinary 90-second deadline; the native CLI completed `v29`, and restoring it verified the task checkout's exact source hash. Its documented read-only checkpoint mount was unavailable, which still blocks checkpoint-copy birth on that worker. This is bounded recovery evidence, not a guarantee of provider availability.
+Subsequent timeouts prompted finite Tasks API holds around lifecycle operations and grading, plus bounded 300-second lifecycle deadlines. Agent task limits remain unchanged. Six consecutive real restore/prune/canary checks passed afterward; see `evidence/lifecycle_audit.json`. Later task checkpoint creation exceeded the ordinary 90-second deadline; the native CLI completed `v29`, and restoring it verified the task checkout's exact source hash. Its documented read-only checkpoint mount was unavailable. Restoring before application export is covered locally but a complete live birth is still pending. This is bounded recovery evidence, not a guarantee of provider availability.
 
-The restricted operator token cannot assign connector labels to new Sprites. Parent B's summary service is deployed, but its connector label remains pending owner dashboard setup. The connector's label restriction stays enforced.
+The restricted operator token cannot assign connector labels to new Sprites. Parent B's label was assigned through the owner's Fly dashboard; both connector calls are verified in `evidence/partner_handshake.json`. Further child provisioning needs the same owner-side label setup. The connector's label restriction stays enforced.
+
+An additional worker uses the same six pinned pure Python pytest wheels in a venv without pip. Its verified restore took 33 seconds; an empty-worker comparison measured about 5 seconds for native restore and 9 seconds for the API path. These are individual measurements. Scored workers must share the same frozen test environment.
+
+Parent A's unscored Click #3084 attempt used 15,492 tokens (USD 0.0023232 reported), then failed its final tests after 68 seconds. See `evidence/parent_failure.json`. The earlier attempt that never ran tests remains recorded and cannot authorize delegation. Final verification now runs within the remaining task time after a bounded attempt ends; kill and timeout limits still prevent starting more work.
 
 `scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The real Sprite workspace/environment scan returned zero credential-pattern findings; see `evidence/sprite_smoke.json`.
 

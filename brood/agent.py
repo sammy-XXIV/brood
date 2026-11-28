@@ -167,14 +167,29 @@ class Agent:
                 if tool=="run_tests":
                     test_exit_code=tool_result.get("exit_code") if isinstance(tool_result,dict) else None
                     tests_ran=type(test_exit_code) is int
+                    tests_passed=tests_ran and test_exit_code==0
                 elif tool in ("write_file","shell"):
-                    tests_ran,test_exit_code=False,None
+                    tests_ran,test_exit_code,tests_passed=False,None,False
                 messages += [{"role": "assistant", "content": response["content"]}, {"role": "user", "content": json.dumps(redact(tool_result))}]
                 self.ledger.log("tool_step", agent=self.genome.meta["id"], tool=tool, step=step)
         except Exception as error:
             result = "refused"
             # Exception messages may contain provider or tool content; only log class.
             self.ledger.log("task_refused", agent=self.genome.meta["id"], reason=type(error).__name__)
+        remaining_time=timeout-(time.monotonic()-started)
+        if not tests_ran and not self.workspace.stop() and remaining_time>0 and (self.limits is None or not self.limits.stopped()):
+            try:
+                verification=self.workspace.run_tests(min(30,remaining_time))
+                test_exit_code=verification.get('exit_code')
+                tests_ran=type(test_exit_code) is int
+                tests_passed=test_exit_code==0
+                self.ledger.log('final_verification',agent=self.genome.meta['id'],task_id=task_id,exit_code=test_exit_code)
+                if result=='exhausted':
+                    result='solved' if tests_passed else 'failed'
+            except Exception as error:
+                self.ledger.log('final_verification_refused',agent=self.genome.meta['id'],reason=type(error).__name__)
+        if result=='exhausted' and tests_ran:
+            result='solved' if tests_passed else 'failed'
         outcome = {"result": result, "tests_passed": tests_passed, "tests_ran":tests_ran,"test_exit_code":test_exit_code,"run_id":run_id,"task_id":task_id,"lesson": redact(lesson), "tokens": tokens,
                    "cost_usd": cost, "seconds": time.monotonic() - started, "fake": self.model.is_fake}
         self.ledger.log("task_result", agent=self.genome.meta["id"], **outcome)

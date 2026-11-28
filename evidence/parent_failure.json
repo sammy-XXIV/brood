@@ -1,0 +1,17 @@
+{
+  "result": "refused",
+  "tests_passed": false,
+  "tests_ran": true,
+  "test_exit_code": 1,
+  "run_id": "8cb674fe2a8a41e699e6e10b0ea10993",
+  "task_id": "click-3084",
+  "lesson": "",
+  "tokens": 15492,
+  "cost_usd": 0.0023232,
+  "seconds": 68.30497569799991,
+  "fake": false,
+  "accounted_cost_usd": 0.0023232,
+  "agent": "parent-a",
+  "transport": "https",
+  "scope": "unscored dev attempt; failed pytest evidence, not a benchmark"
+}

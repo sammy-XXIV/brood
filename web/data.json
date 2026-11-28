@@ -1,0 +1,303 @@
+{
+  "updated_at": "2026-11-28T00:08:33.305636+00:00",
+  "simulation": true,
+  "killed": true,
+  "family": [
+    {
+      "id": "child-f19daed609e6",
+      "name": "Broodling",
+      "parents": [
+        "parent-a",
+        "parent-b"
+      ],
+      "generation": 1,
+      "born_at": "2026-11-28T00:08:29.639089+00:00",
+      "sprite_url": "",
+      "birth_score": 1.0,
+      "mutation": "Prefer a concrete boundary example before proposing a change."
+    },
+    {
+      "id": "parent-a",
+      "name": "Ada",
+      "parents": [],
+      "generation": 0,
+      "born_at": "2026-11-28T00:00:00Z",
+      "sprite_url": "",
+      "birth_score": null,
+      "mutation": ""
+    },
+    {
+      "id": "parent-b",
+      "name": "Basil",
+      "parents": [],
+      "generation": 0,
+      "born_at": "2026-11-28T00:00:00Z",
+      "sprite_url": "",
+      "birth_score": null,
+      "mutation": ""
+    }
+  ],
+  "results": {},
+  "attempts": 0,
+  "events": [
+    {
+      "at": "2026-11-28T00:08:25.668776+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:25.672823+00:00",
+      "event": "agent_step",
+      "agent": "parent-a",
+      "step": 0,
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:26.985724+00:00",
+      "event": "task_result",
+      "agent": "parent-a",
+      "result": "failed",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "b9744ed482eb4b6f89899191b144f5fe",
+      "task_id": "empty-input",
+      "lesson": "Reproduce empty input",
+      "tokens": 100,
+      "cost_usd": 0.0,
+      "seconds": 1.3589999999999236,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:27.033392+00:00",
+      "event": "courtship_accepted",
+      "peer": "parent-a"
+    },
+    {
+      "at": "2026-11-28T00:08:29.485860+00:00",
+      "event": "courtship_completed",
+      "parents": [
+        "parent-a",
+        "parent-b"
+      ],
+      "scores": {
+        "parent-a": 0.0,
+        "parent-b": 0.0
+      }
+    },
+    {
+      "at": "2026-11-28T00:08:29.635207+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:29.648095+00:00",
+      "event": "crossover_completed",
+      "child": "child-f19daed609e6",
+      "parents": [
+        "parent-a",
+        "parent-b"
+      ],
+      "mutation": "Prefer a concrete boundary example before proposing a change.",
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:29.662461+00:00",
+      "event": "birth_reserved",
+      "child": "child-f19daed609e6"
+    },
+    {
+      "at": "2026-11-28T00:08:29.700041+00:00",
+      "event": "checkpoint_created",
+      "sprite": "parent-a",
+      "checkpoint": "v1"
+    },
+    {
+      "at": "2026-11-28T00:08:29.717184+00:00",
+      "event": "birth_started",
+      "child": "child-f19daed609e6",
+      "checkpoint": "v1"
+    },
+    {
+      "at": "2026-11-28T00:08:29.755282+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:29.758532+00:00",
+      "event": "agent_step",
+      "agent": "child-f19daed609e6",
+      "step": 0,
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:29.765766+00:00",
+      "event": "tool_step",
+      "agent": "child-f19daed609e6",
+      "tool": "write_file",
+      "step": 0
+    },
+    {
+      "at": "2026-11-28T00:08:29.816107+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:29.819877+00:00",
+      "event": "agent_step",
+      "agent": "child-f19daed609e6",
+      "step": 1,
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:30.860753+00:00",
+      "event": "task_result",
+      "agent": "child-f19daed609e6",
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "9d531e5cb7c8440e8d36037fe369b0bb",
+      "task_id": "9d531e5cb7c8440e8d36037fe369b0bb",
+      "lesson": "Check empty inputs before indexing",
+      "tokens": 200,
+      "cost_usd": 0.0,
+      "seconds": 1.125,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:30.922323+00:00",
+      "event": "birth_passed",
+      "child": "child-f19daed609e6",
+      "scores": {
+        "A": 1.0,
+        "B": 1.0
+      },
+      "checkpoint": "v1",
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:30.982607+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:30.986636+00:00",
+      "event": "agent_step",
+      "agent": "child-f19daed609e6",
+      "step": 0,
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:30.993739+00:00",
+      "event": "tool_step",
+      "agent": "child-f19daed609e6",
+      "tool": "write_file",
+      "step": 0
+    },
+    {
+      "at": "2026-11-28T00:08:31.017941+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0
+    },
+    {
+      "at": "2026-11-28T00:08:31.019957+00:00",
+      "event": "agent_step",
+      "agent": "child-f19daed609e6",
+      "step": 1,
+      "tokens": 100,
+      "cost_usd": 0,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:31.987657+00:00",
+      "event": "task_result",
+      "agent": "child-f19daed609e6",
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "f4375a2d033b420f8b028a71da919893",
+      "task_id": "f4375a2d033b420f8b028a71da919893",
+      "lesson": "Check empty inputs before indexing",
+      "tokens": 200,
+      "cost_usd": 0.0,
+      "seconds": 1.0470000000000255,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:32.034919+00:00",
+      "event": "delegation_started",
+      "child": "child-f19daed609e6",
+      "task_id": "empty-input"
+    },
+    {
+      "at": "2026-11-28T00:08:33.069605+00:00",
+      "event": "delegation_completed",
+      "task_id": "empty-input",
+      "child": "child-f19daed609e6",
+      "artifact_hash": "3a95a586c872337519933b05ba02e408340d9e201b116fce35314b7ec7c09152",
+      "base_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "result": "https://example.invalid/brood-demo/fixture/pull/1",
+      "tests_passed": true,
+      "lesson": "Check empty inputs before indexing",
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:33.113855+00:00",
+      "event": "birth_reserved",
+      "child": "child-failing"
+    },
+    {
+      "at": "2026-11-28T00:08:33.151506+00:00",
+      "event": "checkpoint_created",
+      "sprite": "parent-a",
+      "checkpoint": "v2"
+    },
+    {
+      "at": "2026-11-28T00:08:33.168836+00:00",
+      "event": "birth_started",
+      "child": "child-failing",
+      "checkpoint": "v2"
+    },
+    {
+      "at": "2026-11-28T00:08:33.183075+00:00",
+      "event": "checkpoint_restored",
+      "sprite": "parent-a",
+      "checkpoint": "v2"
+    },
+    {
+      "at": "2026-11-28T00:08:33.200455+00:00",
+      "event": "birth_failed",
+      "child": "child-failing",
+      "reason": "BirthFailed",
+      "rollback_complete": true,
+      "fake": true
+    },
+    {
+      "at": "2026-11-28T00:08:33.204484+00:00",
+      "event": "limit_refused",
+      "reason": "population cap"
+    },
+    {
+      "at": "2026-11-28T00:08:33.246875+00:00",
+      "event": "kill_activated"
+    },
+    {
+      "at": "2026-11-28T00:08:33.250044+00:00",
+      "event": "limit_refused",
+      "reason": "kill switch active"
+    }
+  ],
+  "claim": "Not established: no complete live held-out benchmark."
+}

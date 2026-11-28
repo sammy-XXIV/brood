@@ -9,7 +9,7 @@ from brood.ledger import Ledger
 from brood.limits import Limits, Refused
 
 def failed_attempt(ledger,task_id="bug-one"):
-    value={"run_id":"parent-run","task_id":task_id,"tests_passed":False,"tests_ran":True,"test_exit_code":1}
+    value={"agent":"parent-a","run_id":"parent-run","task_id":task_id,"tests_passed":False,"tests_ran":True,"test_exit_code":1}
     ledger.log("task_result",**value)
     return value
 

@@ -7,8 +7,10 @@
   "credential_pattern_findings": 0,
   "scan_scope": "Sprite application workspace and current process environment",
   "connector_discovery_verified": true,
-  "active_connections": 0,
+  "active_connections": 2,
   "credential_rotation": "original login credential revoked; replacement scoped to brood- and kept outside Sprite",
-  "model_calls_verified": false,
+  "model_calls_verified": true,
+  "model_smoke_tokens": 21,
+  "model_smoke_cost_usd": 0.0000156,
   "real_pr_verified": false
 }

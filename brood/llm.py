@@ -20,7 +20,7 @@ class OpenRouter:
         return tokens * self.rate
 
     def complete(self, messages: list[dict], max_tokens: int, seed: int = 0) -> dict:
-        response = self.gateway.request("POST", "/chat/completions", {
+        response = self.gateway.request("POST", "/v1/chat/completions", {
             "model": self.model, "messages": messages, "max_tokens": max_tokens,
             "seed": seed, "temperature": 0, "usage": {"include": True}})
         try:

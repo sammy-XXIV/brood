@@ -71,7 +71,7 @@ python -m scripts.deploy --cli sprite --name brood-parent-a
 
 The script creates a private Sprite, uploads only approved project files, registers a service on port 8080, scans the remote workspace/environment, discovers actual connector gateway URLs, and attempts a small OpenRouter smoke call. It records evidence in `.runtime/deployment.json`. It refuses unknown/ambiguous gateways. An existing Sprite must match prior deployment evidence before reuse.
 
-Enable an OpenRouter connector and, for PR publication, a GitHub connector in the Fly dashboard. Grant only the intended `brood-` resources and provider paths. Do not put a provider key, GitHub token, Sprites token, `.env`, or host CLI configuration into a Sprite. Gateway requests carry no Authorization header; the platform supplies identity and credentials. The deployment code does not copy the operator's environment.
+Enable an OpenRouter connector and, for PR publication, a GitHub connector in the Fly dashboard. Require both the `brood-` prefix and the `brood-model` label. Only trusted model brokers receive this label; execution workers do not. Do not put a provider key, GitHub token, Sprites token, `.env`, or host CLI configuration into a Sprite. Gateway requests carry no Authorization header; the platform supplies identity and credentials. The deployment code does not copy the operator's environment.
 
 The default smoke-test model is `openai/gpt-4.1-mini`; the conservative pricing bound is USD 4 per million total tokens. This is an operator-configurable reservation ceiling, not a current-price claim. Availability, pricing bounds, connector access and usage reporting must be verified before a live benchmark.
 
@@ -85,13 +85,17 @@ Sprites features used by the adapters:
 - **Sleep/wake:** the service definition is persistent and is intended to restart when an incoming request wakes the Sprite. Service restart after a real checkpoint restore is verified; request-triggered cold wake has not yet been independently measured.
 - **Persistent filesystem:** installed application files and genomes survive ordinary sleeps.
 - **Checkpoint/restore:** complete NDJSON progress is required. A real checkpoint restored the application and removed a post-checkpoint canary; evidence is in `evidence/checkpoint_restore.json`. A child copies the checkpointed app from the documented read-only checkpoint mount into a separate Sprite. This is application inheritance, not an undocumented full-VM clone. The complete failed-birth sequence remains locally verified only.
-- **Connectors:** OpenRouter and GitHub adapters use discovered gateway URLs. No connector call has yet been verified on this account.
+- **Connectors:** OpenRouter and GitHub adapters use discovered gateway URLs. A real GPT-4.1-mini call through OpenRouter returned the expected response using 21 tokens, with reported cost USD 0.0000156. This is infrastructure evidence, not a benchmark score.
 
 ## Limits and execution
 
 Defaults are population 8, three birth attempts per hour, and a USD 5 family ceiling. SQLite transactions reserve population and spend before actions, so simultaneous requests cannot pass the same cap. Failed births still count toward the hourly limit. Every refusal is logged. A `KILL` file or the private kill endpoint stops new work and is checked during commands and between model steps.
 
-Live workers additionally require a one-use budget allocation from the external controller and a verified Bubblewrap execution boundary. Generated commands and tests must have no network, Sprite management sockets, host home directory or controller state. A failed isolation probe refuses execution. Worker allocations are removed after checkpoint restoration and never silently reused. Linux/Sprite compatibility of this boundary remains unverified; Windows fakes do not establish it.
+The platform rejected the Bubblewrap namespace probe. The live execution path instead separates the trusted model broker and a disposable execution Sprite. Both connector policies require the `brood-model` label; the worker has no label. A live probe confirmed HTTP 403 for both connectors, then externally installed and verified a deny-all network policy. See `evidence/execution_isolation.json`. Generated code can control its worker VM; that VM contains no provider credentials or authoritative controller state.
+
+`QueuedWorkspace` sends tool requests to an operator-side supervisor over Sprites filesystem/exec APIs. The supervisor executes them only on the isolated worker and returns correlated results. It restores the worker checkpoint before each task and reserves the complete task budget outside all checkpoints. Confirmed usage settles the reservation; unknown usage retains it. The broker uses a finite Tasks API hold during model execution. This relay opens no localhost server.
+
+A real unscored fixture task completed through this relay in 54 seconds: 3,145 tokens, USD 0.0014368 reported, with a final successful test execution. The development record includes four earlier refusals/interruptions; this is repeated infrastructure debugging, not pass@1 evidence. See `evidence/remote_agent_smoke.json`. Re-run with `python -m scripts.live_smoke --cli sprite --org YOUR_ORG` after the owned parent and execution resources are recorded locally. Both real workspaces/environments returned zero credential-pattern findings in `evidence/credential_scans.json`.
 
 `scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The real Sprite workspace/environment scan returned zero credential-pattern findings; see `evidence/sprite_smoke.json`.
 
@@ -124,9 +128,9 @@ There is no mean or range to report until measurements exist. The preregistered 
 
 ## Limitations and remaining acceptance gates
 
-- Account authorization, real Sprite/service creation, remote health/secret scan and a live checkpoint restore are demonstrated. Connector use, request-triggered cold wake, the PR loop and full failed-birth rollback remain unverified.
+- Account authorization, real Sprite/service creation, remote health/secret scans, real OpenRouter and GitHub requests, execution-worker connector/network denial, a complete model/tool smoke task and a live checkpoint restore are demonstrated. Request-triggered cold wake, the PR loop and full failed-birth rollback remain unverified.
 - The full live orchestration/issue-watcher and benchmark execution adapters still need integration and live verification. `scripts/demo.sh` without `--local` deliberately refuses instead of presenting mocks as real.
-- The Linux isolation policy was probed on the Sprite and rejected the environment. Bubblewrap is installed, but its probe does not pass the platform's namespace/mount restrictions. Live generated-code execution remains fail closed; no model-generated code has been run there.
+- Bubblewrap remains unsupported on this Sprite environment. The separate execution-Sprite boundary and a real model/tool relay task are verified; grading historical tasks on that environment remains pending.
 - General malicious Python can manipulate the interpreter that runs its tests. Known harness edits/forgeries are rejected, but this grader is not a security proof against arbitrary hostile Python. An independent integrity review of scored patches remains necessary before a headline performance claim.
 - Historical public bugs may already be in a base model's training data. Three seeds and eight held-out tasks would still be a small, noisy sample.
 - No benchmark scores, spending, PRs, Sprite URLs or Linux verification results have been invented. Completed evidence comprises unit/integration tests, the labeled fake-services rehearsal and the narrow live infrastructure checks above.

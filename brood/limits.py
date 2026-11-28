@@ -32,6 +32,22 @@ class Limits:
             connection.execute("CREATE TABLE IF NOT EXISTS flags (name TEXT PRIMARY KEY)")
             connection.execute("CREATE TABLE IF NOT EXISTS courtships (id TEXT PRIMARY KEY, fingerprints TEXT NOT NULL, at REAL NOT NULL, used INTEGER NOT NULL)")
             connection.execute("CREATE TABLE IF NOT EXISTS worker_leases (id TEXT PRIMARY KEY)")
+            connection.execute("CREATE TABLE IF NOT EXISTS resource_leases (resource TEXT PRIMARY KEY, owner TEXT NOT NULL)")
+
+    @contextmanager
+    def resource_lease(self, resource: str):
+        safe_name(resource)
+        owner = uuid.uuid4().hex
+        with self._transaction() as connection:
+            self._check(connection)
+            if connection.execute("SELECT 1 FROM resource_leases WHERE resource=?", (resource,)).fetchone():
+                self._refuse("execution Sprite is busy")
+            connection.execute("INSERT INTO resource_leases VALUES (?,?)", (resource, owner))
+        try:
+            yield
+        finally:
+            with self._transaction() as connection:
+                connection.execute("DELETE FROM resource_leases WHERE resource=? AND owner=?", (resource, owner))
 
     @contextmanager
     def _transaction(self):
@@ -147,6 +163,10 @@ class Limits:
         identifier=self.reserve_spend(amount)
         self.ledger.log("worker_budget_allocated",reservation=identifier,ceiling_usd=amount)
         return {"id":identifier,"ceiling_usd":amount}
+
+    def accounted_spend(self) -> float:
+        with self._transaction() as connection:
+            return connection.execute("SELECT COALESCE(SUM(amount),0) FROM spend").fetchone()[0]
 
     def claim_worker_lease(self,identifier: str):
         if not isinstance(identifier,str) or len(identifier)!=32:

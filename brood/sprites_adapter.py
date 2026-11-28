@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable
 from urllib.error import HTTPError, URLError
@@ -15,6 +16,29 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 class AdapterError(RuntimeError):
     pass
+
+
+@contextmanager
+def task_hold(name: str, seconds: int):
+    """Finite runtime hold through the documented local Tasks API; no credentials."""
+    safe_name(name)
+    if type(seconds) is not int or not 1 <= seconds <= 3600:
+        raise ValueError("invalid task hold lifetime")
+    command = ["curl", "--fail", "--silent", "--show-error", "--max-time", "10",
+               "--unix-socket", "/.sprite/api.sock", "--header", "Content-Type: application/json"]
+    try:
+        subprocess.run([*command, "--request", "POST", "http://sprite/v1/tasks", "--data-binary",
+                        json.dumps({"name": name, "expire": seconds})], check=True, capture_output=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        raise AdapterError("Sprite task hold unavailable") from None
+    try:
+        yield
+    finally:
+        try:
+            subprocess.run([*command, "--request", "DELETE", "http://sprite/v1/tasks/" + name],
+                           check=True, capture_output=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            raise AdapterError("Sprite task hold cleanup failed; finite expiry retained") from None
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -43,6 +67,12 @@ def safe_name(name: str) -> str:
     if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", name):
         raise ValueError("invalid resource name")
     return name
+
+
+def install_path(relative: str):
+    if (not isinstance(relative,str) or not relative or relative.startswith(("/","\\"))
+            or "\\" in relative or ":" in relative or ".." in relative.split("/")):
+        raise ValueError("unsafe install path")
 
 
 class Gateway:
@@ -200,15 +230,71 @@ class CLI:
             raise AdapterError("Sprites CLI failed; authentication or access may be required")
         return result.stdout
 
-    def create(self, name: str):
-        self.call(["create", "--skip-console", safe_name(name)])
+    def create(self, name: str, *, labels=()):
+        flags = [item for label in labels for item in ("--label", safe_name(label))]
+        self.call(["create", "--skip-console", *flags, safe_name(name)])
         return self.get(name)
+
+    def deny_network(self, name: str):
+        rules = {"rules": [{"domain": "*", "action": "deny"}]}
+        self.api("POST", f"/v1/sprites/{safe_name(name)}/policy/network", rules)
+        result = self.api("GET", f"/v1/sprites/{safe_name(name)}/policy/network")
+        if result.get("rules") != rules["rules"]:
+            raise AdapterError("execution network policy not verified")
+
+    def read_json(self, name: str, relative: str):
+        if not re.fullmatch(r"\.runtime/bridge/[a-f0-9]{32}/(?:request|response)\.json", relative):
+            raise ValueError("invalid bridge path")
+        path = f"/v1/sprites/{safe_name(name)}/fs/read?" + urlencode({"path": relative, "workingDir": "/home/sprite/brood"})
+        raw = self.call(["api", path, "--", "--request", "GET", "--fail", "--silent", "--show-error"])
+        if len(raw.encode()) > 100_000:
+            raise AdapterError("bridge response oversized")
+        return json.loads(raw)
+
+    def bridge_request(self, name: str, relative: str):
+        if not re.fullmatch(r"\.runtime/bridge/[a-f0-9]{32}/request\.json", relative):
+            raise ValueError("invalid bridge request path")
+        script = "import pathlib,json; p=pathlib.Path('/home/sprite/brood/" + relative + "'); print(p.read_text() if p.exists() and p.stat().st_size <= 100000 else 'null')"
+        return json.loads(self.exec(name, ["python3", "-c", script], timeout=20))
+
+    def bridge_reply(self, name: str, relative: str, content: str):
+        from .genome import SECRET
+        if not re.fullmatch(r"\.runtime/bridge/[a-f0-9]{32}/(?:response\.json|KILL)", relative) or SECRET.search(content):
+            raise ValueError("invalid bridge reply")
+        if len(content.encode()) > 16000:
+            return self.install_files(name, {relative: content})
+        script = "import pathlib,sys; p=pathlib.Path('/home/sprite/brood/" + relative + "'); q=p.with_suffix('.pending'); q.write_text(sys.stdin.read()); q.replace(p)"
+        return self.exec(name, ["python3", "-c", script], stdin=content, timeout=20)
+
+    def execute_tool(self, name: str, root: str, test_command: list[str], request: dict):
+        if not re.fullmatch(r"\.runtime/candidates/[a-f0-9]{32}", root):
+            raise ValueError("invalid task workspace")
+        script = """import os,json,sys,pathlib
+os.chdir('/home/sprite/brood')
+from brood.agent import Workspace
+from brood.ledger import redact
+p=json.load(sys.stdin)
+w=Workspace(pathlib.Path(p['root']),p['test_command'],allow_shell=True)
+try:
+ result={'id':p['request']['id'],'result':w.call(p['request']['tool'],p['request']['args'],p['request']['timeout'])}
+except Exception as e:
+ result={'id':p['request']['id'],'result':{'error':type(e).__name__}}
+print(json.dumps(redact(result)))
+"""
+        payload = json.dumps({"root": root, "test_command": test_command, "request": request})
+        if len(payload.encode()) <= 16000:
+            return json.loads(self.exec(name, ["python3", "-c", script], stdin=payload, timeout=request["timeout"] + 30))
+        # File transfer supports large write_file requests without command-line expansion.
+        relative = ".runtime/tool-" + uuid.uuid4().hex + ".json"
+        self.install_files(name, {relative: payload})
+        launcher = "import io,sys,pathlib; p=pathlib.Path('/home/sprite/brood/" + relative + "'); sys.stdin=io.StringIO(p.read_text()); p.unlink(); exec(" + repr(script) + ")"
+        return json.loads(self.exec(name, ["python3", "-c", launcher], timeout=request["timeout"] + 30))
 
     def get(self, name: str):
         return self.api("GET", f"/v1/sprites/{safe_name(name)}")
 
     def api(self, method: str, path: str, data=None):
-        args = ["api", path, "--", "--request", method]
+        args = ["api", path, "--", "--request", method, "--max-time", "90", "--connect-timeout", "15", "--fail", "--silent", "--show-error"]
         if data is not None:
             args += ["--header", "Content-Type: application/json", "--data-binary", json.dumps(data)]
         output=self.call(args)
@@ -274,7 +360,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             configuration=json.loads(files["runtime_config.json"])
             configuration.pop("family_budget_lease",None)
             files["runtime_config.json"]=json.dumps(configuration)
-        resource=self.create(child)
+        resource=self.create(child, labels=("brood-model",))
         try:
             self.install_files(child,files)
         except Exception:
@@ -306,8 +392,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
         import zipfile
         from .genome import SECRET
         for relative in files:
-            if Path(relative).is_absolute() or ".." in Path(relative).parts:
-                raise ValueError("unsafe install path")
+            install_path(relative)
             if SECRET.search(files[relative]):
                 raise ValueError("credential pattern in upload")
         remote="/tmp/brood-upload-"+uuid.uuid4().hex+".zip"
@@ -316,10 +401,24 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as output:
                 output.writestr("files.json",json.dumps(files))
             path=f"/v1/sprites/{safe_name(name)}/fs/write?"+urlencode({"path":remote,"workingDir":"/","mkdir":"true"})
-            self.call(["api",path,"--","--request","PUT","--header","Content-Type: application/octet-stream",
+            self.call(["api",path,"--","--request","PUT","--max-time","90","--connect-timeout","15","--header","Content-Type: application/octet-stream",
                        "--data-binary","@"+str(archive),"--fail","--silent","--show-error"])
             script="import zipfile,json,pathlib; root=pathlib.Path('/home/sprite/brood'); files=json.loads(zipfile.ZipFile('"+remote+"').read('files.json')); [(p.parent.mkdir(parents=True,exist_ok=True),p.write_text(v)) for k,v in files.items() for p in [root/k]]; pathlib.Path('"+remote+"').unlink()"
             return self.exec(name,["python3","-c",script])
+
+    def install_bytes(self,name: str,files: dict[str,bytes]):
+        import base64
+        from .genome import SECRET
+        encoded={}
+        for relative,content in files.items():
+            install_path(relative)
+            if not isinstance(content,bytes) or SECRET.search(content.decode("utf-8",errors="replace")):
+                raise ValueError("invalid binary upload")
+            encoded[relative]=base64.b64encode(content).decode()
+        relative=".runtime/uploads/"+uuid.uuid4().hex+".json"
+        self.install_files(name,{relative:json.dumps(encoded)})
+        script="import pathlib,json,base64;root=pathlib.Path('/home/sprite/brood');p=root/'"+relative+"';data=json.loads(p.read_text());[(q.parent.mkdir(parents=True,exist_ok=True),q.write_bytes(base64.b64decode(v,validate=True))) for k,v in data.items() for q in [root/k]];p.unlink()"
+        return self.exec(name,["python3","-c",script])
 
     def private_post(self,name: str,route: str,data: dict):
         if route not in ("/task","/courtship","/kill"):
@@ -365,6 +464,31 @@ print(json.dumps({'verified':True,'model':model.model,'tokens':reply['tokens'],'
 
     def destroy(self, name: str):
         self.api("DELETE", f"/v1/sprites/{safe_name(name)}")
+
+
+class SpriteGateway(Gateway):
+    """Operator relay for provider operations; provider auth stays in Fly."""
+
+    def __init__(self, cli: CLI, sprite: str, base_url: str):
+        self.cli, self.sprite = cli, safe_name(sprite)
+        super().__init__(base_url, self._remote)
+
+    def _remote(self, method, url, data, headers):
+        if method not in ("GET", "POST", "PATCH", "PUT", "DELETE"):
+            raise ValueError("unsupported provider method")
+        payload=json.dumps({"gateway":self.base_url,"method":method,"path":url[len(self.base_url):],"data":data})
+        script="""import os,json,sys
+os.chdir('/home/sprite/brood')
+from brood.sprites_adapter import Gateway
+p=json.load(sys.stdin)
+print(json.dumps(Gateway(p['gateway']).request(p['method'],p['path'],p['data'])))
+"""
+        if len(payload.encode()) <= 16000:
+            return json.loads(self.cli.exec(self.sprite,["python3","-c",script],stdin=payload))
+        relative=".runtime/provider/"+uuid.uuid4().hex+".json"
+        self.cli.install_files(self.sprite,{relative:payload})
+        launcher="import io,sys,pathlib; p=pathlib.Path('/home/sprite/brood/"+relative+"'); sys.stdin=io.StringIO(p.read_text()); p.unlink(); exec("+repr(script)+")"
+        return json.loads(self.cli.exec(self.sprite,["python3","-c",launcher]))
 
 
 class Peer:

@@ -1,0 +1,80 @@
+{
+  "attempts": [
+    {
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "c352db613e744634a35f4578fbfe5ef9",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "",
+      "tokens": 2674,
+      "cost_usd": 0.0012112,
+      "seconds": 85.55550365499994,
+      "fake": false,
+      "accounted_cost_usd": 0.0012112,
+      "agent": "parent-a"
+    },
+    {
+      "result": "solved",
+      "tests_passed": true,
+      "tests_ran": true,
+      "test_exit_code": 0,
+      "run_id": "2bdd7d8fbac54b99a905f8e884bc293f",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required by the tests, while preserving the original behavior for other inputs.",
+      "tokens": 3145,
+      "cost_usd": 0.0014367999999999998,
+      "seconds": 53.998350498000036,
+      "fake": false,
+      "accounted_cost_usd": 0.0014368,
+      "agent": "parent-a"
+    },
+    {
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "bde43fb7372e480a9980b69beb0c8240",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "The function value(x) was fixed to return 1 for inputs 0 and 1 as required, while preserving original behavior for other inputs.",
+      "tokens": 3483,
+      "cost_usd": 0.0015792000000000002,
+      "seconds": 180.0040070709997,
+      "fake": false,
+      "accounted_cost_usd": 0.0015792,
+      "agent": "parent-a"
+    },
+    {
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "3a6dfc8ced33499a81dca2afa09610eb",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "",
+      "tokens": 737,
+      "cost_usd": 0.0003308,
+      "seconds": 34.86580650099995,
+      "fake": false,
+      "accounted_cost_usd": 0.0003308
+    },
+    {
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": false,
+      "test_exit_code": null,
+      "run_id": "6b20661328054cf0a1765416fa762fec",
+      "task_id": "infrastructure-queue-smoke",
+      "lesson": "",
+      "tokens": 350,
+      "cost_usd": 0.000158,
+      "seconds": 31.472573494000244,
+      "fake": false,
+      "accounted_cost_usd": 0.000158
+    }
+  ],
+  "benchmark_result": false,
+  "fixture": "stdlib assertions",
+  "github_connector_verified": true
+}

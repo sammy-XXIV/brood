@@ -1,0 +1,14 @@
+{
+  "verified": true,
+  "connector_denial": {
+    "openrouter": 403,
+    "github": 403
+  },
+  "network_blocked": {
+    "api.sprites.dev": true,
+    "github.com": true,
+    "example.com": true
+  },
+  "worker": "brood-execution",
+  "model_code_runs_here": false
+}

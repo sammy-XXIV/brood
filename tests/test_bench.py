@@ -16,6 +16,13 @@ def fixture_repo(path):
     (path / "test_value.py").write_text("from value import value\ndef test_target():\n    assert value(1) == 1\ndef test_existing():\n    assert value(0) == 1\n")
 
 
+def test_grader_requires_failed_case_to_pass_not_skip(tmp_path):
+    source=tmp_path/"source"; fixture_repo(source)
+    grader=Grader(source,["test_value.py"],python=sys.executable)
+    (source/"value.py").write_text("def value(x):\n    if x == 1:\n        import pytest\n        pytest.skip('not fixed')\n    return 1\n")
+    assert grader.grade(source)["passed"] is False
+
+
 def test_grader_requires_fail_to_pass_and_no_regression(tmp_path):
     source = tmp_path / "source"
     fixture_repo(source)
@@ -50,6 +57,13 @@ def test_grader_rejects_source_attempt_to_forge_report(tmp_path):
     source=tmp_path/"source";fixture_repo(source)
     grader=Grader(source,["test_value.py::test_target"],python=sys.executable)
     (source/"value.py").write_text("import sys,os\nfrom pathlib import Path\nreport=next(a.split('=',1)[1] for a in sys.argv if a.startswith('--junitxml='))\nPath(report).write_text('<testsuite errors=\"0\"><testcase classname=\"test_value\" name=\"test_target\"/><testcase classname=\"test_value\" name=\"test_existing\"/></testsuite>')\nos._exit(0)\n")
+    assert grader.grade(source)["passed"] is False
+
+
+def test_grader_requires_failed_parameter_to_pass_not_skip(tmp_path):
+    source=tmp_path/"source";fixture_repo(source)
+    grader=Grader(source,["test_value.py"],python=sys.executable)
+    (source/"value.py").write_text("def value(x):\n    if x == 1:\n        import pytest\n        pytest.skip('not fixed')\n    return 1\n")
     assert grader.grade(source)["passed"] is False
 
 

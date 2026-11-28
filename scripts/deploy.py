@@ -38,7 +38,7 @@ def deploy(cli: CLI, name: str, *, model="openai/gpt-4.1-mini",rate=4.0):
         if not evidence_path.exists() or json.loads(evidence_path.read_text()).get("sprite",{}).get("id")!=sprite.get("id"):
             raise AdapterError("existing Sprite ownership unverified")
     except AdapterError:
-        sprite = cli.create(name)
+        sprite = cli.create(name, labels=("brood-model",))
     cli.install_files(name,files)
     cli.api("PUT", f"/v1/sprites/{name}/services/brood", {
         "cmd": "python3", "args": ["-m", "brood.server"], "dir": "/home/sprite/brood", "needs": [], "http_port": 8080})

@@ -48,7 +48,7 @@ def delegate(parent_result: dict, parent, child, task: dict, execute, verify, gi
     limits.check()
     if parent_result.get("tests_passed") is not False or parent_result.get("tests_ran") is not True or parent_result.get("test_exit_code") != 1:
         refuse("parent must execute and fail tests before delegating")
-    proof=next((event for event in ledger.read() if event["event"]=="task_result" and event.get("run_id")==parent_result.get("run_id") and event.get("task_id")==task.get("id") and event.get("tests_ran") is True and event.get("test_exit_code")==1),None)
+    proof=next((event for event in ledger.read() if event["event"]=="task_result" and event.get("agent")==parent.meta["id"] and event.get("run_id")==parent_result.get("run_id") and event.get("task_id")==task.get("id") and event.get("tests_ran") is True and event.get("test_exit_code")==1),None)
     if proof is None:
         refuse("controller has no failed-test evidence for this task")
     if child.meta["birth_score"] is None or not limits.is_active(child.meta["id"]) or not child.meta["parents"]:

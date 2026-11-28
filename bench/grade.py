@@ -43,6 +43,7 @@ class TestRun:
 class Baseline:
     target_red: bool
     passing_tests: set[str]
+    target_failed: set[str]
 
 
 def run_pytest(root: Path, targets: list[str], python: str, timeout: float) -> TestRun:
@@ -88,7 +89,7 @@ class Grader:
         red = target.exit_code == 1 and bool(target.failed) and not target.errors and not full.errors
         if not red:
             raise ValueError("task target does not fail cleanly before the fix")
-        self.baseline = Baseline(red, full.passed)
+        self.baseline = Baseline(red, full.passed, target.failed)
 
     @staticmethod
     def _write(root: Path, files: dict[str, bytes]):
@@ -117,6 +118,7 @@ class Grader:
             target = run_pytest(root, self.targets, self.python, self.timeout)
             full = run_pytest(root, [], self.python, self.timeout)
         passed = (self.baseline.target_red and target.exit_code == 0 and bool(target.passed)
+                  and self.baseline.target_failed <= target.passed
                   and not target.failed and not target.errors and full.exit_code == 0
                   and not full.failed and not full.errors and self.baseline.passing_tests <= full.passed)
         diff = sum(len(b"".join(difflib.diff_bytes(difflib.unified_diff,self.files.get(name,b"").splitlines(keepends=True),changed.get(name,b"").splitlines(keepends=True))))

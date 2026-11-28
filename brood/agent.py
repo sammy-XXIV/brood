@@ -110,6 +110,8 @@ class Agent:
         tests_ran=False
         test_exit_code=None
         protocol = '\nReply as JSON: {"tool":"read_file","args":{"path":"file"}} or {"done":true,"lesson":"brief lesson"}. One tool per turn. Available tools: '
+        protocol += ('Tool args: read_file {path}; write_file {path,content}; shell {argv:[strings]}; '
+                     'run_tests {}, git_status {}, git_diff {}. Paths are relative to the task checkout. ')
         messages = [{"role": "system", "content": self.genome.prompt + "\n" + self.genome.memory + protocol + json.dumps(self.genome.tools)},
                     {"role": "user", "content": issue[:12_000]}]
         result, lesson, tests_passed = "exhausted", "", False

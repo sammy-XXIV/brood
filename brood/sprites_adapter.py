@@ -329,6 +329,9 @@ print(json.dumps(redact(result)))
             return [json.loads(line) for line in output.splitlines() if line.strip()]
 
     def exec(self, name: str, argv: list[str], *, stdin=None, timeout=120):
+        from .genome import SECRET
+        if any(SECRET.search(part) for part in argv) or (stdin is not None and SECRET.search(stdin)):
+            raise ValueError("credential-shaped input cannot enter a Sprite")
         if len(argv)>=3 and argv[0] in ("python3","python") and argv[1]=="-c" and stdin is not None:
             import base64
             if len(stdin.encode())>16000:
@@ -493,7 +496,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
         return self.exec(name,["python3","-c",script])
 
     def private_post(self,name: str,route: str,data: dict,*,timeout=200):
-        if route not in ("/task","/courtship","/kill"):
+        if route not in ("/task","/courtship","/kill","/watch"):
             raise ValueError("unsupported private route")
         script="import urllib.request,json,sys; p=json.load(sys.stdin); req=urllib.request.Request('http://127.0.0.1:8080"+route+"',data=json.dumps(p['body']).encode(),headers={'Content-Type':'application/json'}); print(urllib.request.urlopen(req,timeout=p['timeout']-10).read().decode())"
         return json.loads(self.exec(name,["python3","-c",script],stdin=json.dumps({"body":data,"timeout":timeout}),timeout=timeout))
@@ -538,6 +541,16 @@ print(json.dumps({'verified':True,'model':model.model,'tokens':reply['tokens'],'
         self.api("DELETE", f"/v1/sprites/{safe_name(name)}")
 
 
+def sanitize_provider_result(value):
+    from .genome import SECRET
+    if isinstance(value,dict):
+        return {key:("[redacted]" if key.lower() in {"authorization","api_key","token","secret","password","credentials"}
+                     or key.lower().endswith("_token") else sanitize_provider_result(item)) for key,item in value.items()}
+    if isinstance(value,list):
+        return [sanitize_provider_result(item) for item in value]
+    return SECRET.sub("[redacted]",value) if isinstance(value,str) else value
+
+
 class SpriteGateway(Gateway):
     """Operator relay for provider operations; provider auth stays in Fly."""
 
@@ -546,21 +559,33 @@ class SpriteGateway(Gateway):
         super().__init__(base_url, self._remote)
 
     def _remote(self, method, url, data, headers):
+        from .genome import SECRET
         if method not in ("GET", "POST", "PATCH", "PUT", "DELETE"):
             raise ValueError("unsupported provider method")
         payload=json.dumps({"gateway":self.base_url,"method":method,"path":url[len(self.base_url):],"data":data})
+        if SECRET.search(payload):
+            raise ValueError("credential-shaped provider payload refused")
         script="""import os,json,sys
 os.chdir('/home/sprite/brood')
-from brood.sprites_adapter import Gateway
+from brood.sprites_adapter import Gateway,AdapterError,sanitize_provider_result
+from brood.genome import SECRET
 p=json.load(sys.stdin)
-print(json.dumps(Gateway(p['gateway']).request(p['method'],p['path'],p['data'])))
+try: result=Gateway(p['gateway']).request(p['method'],p['path'],p['data'])
+except AdapterError as e: result={'_brood_transport_error':str(e)}
+print(json.dumps(sanitize_provider_result(result)))
 """
         if len(payload.encode()) <= 16000:
-            return json.loads(self.cli.exec(self.sprite,["python3","-c",script],stdin=payload))
-        relative=".runtime/provider/"+uuid.uuid4().hex+".json"
-        self.cli.install_files(self.sprite,{relative:payload})
-        launcher="import io,sys,pathlib; p=pathlib.Path('/home/sprite/brood/"+relative+"'); sys.stdin=io.StringIO(p.read_text()); p.unlink(); exec("+repr(script)+")"
-        return json.loads(self.cli.exec(self.sprite,["python3","-c",launcher]))
+            raw=self.cli.exec(self.sprite,["python3","-c",script],stdin=payload)
+        else:
+            relative=".runtime/provider/"+uuid.uuid4().hex+".json"
+            self.cli.install_files(self.sprite,{relative:payload})
+            launcher="import io,sys,pathlib; p=pathlib.Path('/home/sprite/brood/"+relative+"'); sys.stdin=io.StringIO(p.read_text()); p.unlink(); exec("+repr(script)+")"
+            raw=self.cli.exec(self.sprite,["python3","-c",launcher])
+        result=json.loads(raw)
+        if isinstance(result,dict) and "_brood_transport_error" in result:
+            status=re.search(r"upstream HTTP \d{3}",str(result["_brood_transport_error"]))
+            raise AdapterError(status.group() if status else "provider request refused")
+        return sanitize_provider_result(result)
 
 
 class Peer:

@@ -30,3 +30,19 @@ def test_job_cannot_redirect_its_queue_or_agent_identity(tmp_path):
     for config in ({"agent_id":"parent-b","queue":str(root.resolve())},{"agent_id":"parent-a","queue":"/outside"}):
         (root/"config.json").write_text(json.dumps(config))
         with pytest.raises(Refused): worker.run(identity)
+
+
+def test_watcher_reads_only_its_configured_repo_and_ignores_pull_requests(tmp_path,monkeypatch):
+    import brood.remote_run as remote
+    calls=[]
+    class GitHub:
+        def __init__(self,*args):pass
+        def issues(self,repo):
+            calls.append(repo)
+            return [{"number":1,"title":"A bug","html_url":"https://github.com/unit/fixture/issues/1"},
+                    {"number":2,"title":"A PR","html_url":"unused","pull_request":{}}]
+    monkeypatch.setattr(remote,"GitHub",GitHub)
+    worker=QueuedJobs(tmp_path,load(Path("genomes/parent_a")),Ledger(tmp_path/"events"),
+        watch_config={"repo":"unit/fixture","gateway":"https://api.sprites.dev/v1/gateway/github/unit"})
+    assert worker.watch()["issues"]==[{"number":1,"title":"A bug","url":"https://github.com/unit/fixture/issues/1"}]
+    assert calls==["unit/fixture"]

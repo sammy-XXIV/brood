@@ -6,7 +6,7 @@ import io
 import subprocess
 import tarfile
 from pathlib import Path
-from .sprites_adapter import Gateway, http
+from .sprites_adapter import Gateway, http, AdapterError, safe_name
 
 
 def repository(value: str) -> str:
@@ -26,6 +26,25 @@ class GitHub:
 
     def issue(self, repo: str, number: int):
         return self.gateway.request("GET", f"/repos/{repository(repo)}/issues/{int(number)}")
+
+    def project_fork(self, source: str, name: str):
+        repository(source);safe_name(name)
+        if not name.startswith("brood-"):
+            raise ValueError("project fork name required")
+        owner=self.gateway.request("GET","/user")["login"]
+        target=repository(owner+"/"+name)
+        try:
+            fork=self.gateway.request("GET","/repos/"+target)
+        except AdapterError as error:
+            if str(error)!="upstream HTTP 404":
+                raise
+            fork=self.gateway.request("POST","/repos/"+source+"/forks",{"name":name,"default_branch_only":False})
+        if fork.get("full_name")!=target or fork.get("fork") is not True or fork.get("parent",{}).get("full_name")!=source:
+            raise ValueError("project fork ownership or source mismatch")
+        return fork
+
+    def create_issue(self, repo: str, title: str, body: str):
+        return self.gateway.request("POST",f"/repos/{repository(repo)}/issues",{"title":title,"body":body})
 
     def open_pr(self, repo: str, title: str, body: str, head: str, base: str = "main"):
         return self.gateway.request("POST", f"/repos/{repository(repo)}/pulls", {

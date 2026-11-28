@@ -26,7 +26,7 @@ def validate_summary(data: dict):
 
 
 def make_server(genome, ledger, *, host="0.0.0.0", port=8080, accept_peer=lambda data: True,
-                task_handler=None, kill_handler=None, stopped=lambda: False, controller_mode=False):
+                task_handler=None, kill_handler=None, watch_handler=None, stopped=lambda: False, controller_mode=False):
     """Expose only summary courtship by default. Controller mode requires a private Sprite URL."""
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -48,7 +48,7 @@ def make_server(genome, ledger, *, host="0.0.0.0", port=8080, accept_peer=lambda
 
         def do_POST(self):
             self.connection.settimeout(5)
-            if self.path not in ("/courtship", "/task", "/kill"):
+            if self.path not in ("/courtship", "/task", "/kill", "/watch"):
                 return self.respond(404, {"error": "unknown route"})
             if self.path != "/courtship" and not controller_mode:
                 return self.respond(403, {"error": "visitor cannot execute controller actions"})
@@ -65,6 +65,8 @@ def make_server(genome, ledger, *, host="0.0.0.0", port=8080, accept_peer=lambda
                 if self.path == "/kill" and kill_handler and body == {}:
                     kill_handler()
                     return self.respond(200, {"killed": True})
+                if self.path == "/watch" and watch_handler and body=={} and not stopped():
+                    return self.respond(200,watch_handler())
                 if self.path == "/task" and task_handler and set(body) == {"task_id"} and isinstance(body["task_id"], str) and not stopped():
                     return self.respond(200, task_handler(body["task_id"]))
                 return self.respond(403, {"error": "action refused"})
@@ -93,7 +95,7 @@ def main():
             raise ValueError("task endpoints require verified private Sprite URL")
         worker=from_config(args.runtime)
         make_server(worker.genome,worker.ledger,port=args.port,controller_mode=True,
-                    task_handler=worker.run,kill_handler=worker.limits.kill,stopped=worker.limits.stopped).serve_forever()
+                    task_handler=worker.run,kill_handler=worker.limits.kill,watch_handler=getattr(worker,"watch",None),stopped=worker.limits.stopped).serve_forever()
     else:
         make_server(load(Path(args.genome)), Ledger(Path(args.ledger)), port=args.port).serve_forever()
 

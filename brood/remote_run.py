@@ -9,6 +9,7 @@ from pathlib import Path
 from .agent import Agent
 from .bridge import QueuedWorkspace
 from .genome import load
+from .github_adapter import GitHub
 from .ledger import Ledger
 from .limits import Limits, Refused
 from .llm import OpenRouter
@@ -18,9 +19,21 @@ from .sprites_adapter import Gateway, task_hold
 class QueuedJobs:
     """Private API accepts only job IDs whose configurations the owner installed."""
 
-    def __init__(self, root: Path, genome, ledger: Ledger):
+    def __init__(self, root: Path, genome, ledger: Ledger, watch_config=None):
         self.root, self.genome, self.ledger = Path(root).resolve(), genome, ledger
         self.limits = Limits(self.root / ".runtime/broker-control", ledger)
+        self.watch_config=watch_config
+
+    def watch(self) -> dict:
+        self.limits.check()
+        if not self.watch_config:
+            raise Refused("repository watcher is not configured")
+        github=GitHub(Gateway(self.watch_config["gateway"]))
+        repo=self.watch_config["repo"]
+        issues=[{"number":item["number"],"title":item["title"],"url":item["html_url"]}
+                for item in github.issues(repo) if "pull_request" not in item]
+        self.ledger.log("repo_polled",repo=repo,issues=len(issues))
+        return {"repo":repo,"issues":issues}
 
     def run(self, job_id: str):
         self.limits.check()

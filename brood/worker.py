@@ -63,7 +63,8 @@ def from_config(config: Path) -> Worker:
     data=json.loads(config.read_text(encoding="utf-8"))
     if data.get("mode")=="queue":
         from .remote_run import QueuedJobs
-        return QueuedJobs(root,load(root/data["genome"]),Ledger(root/".runtime/events.jsonl"))
+        watch={"repo":data["watch_repo"],"gateway":data["github_gateway"]} if "watch_repo" in data and "github_gateway" in data else None
+        return QueuedJobs(root,load(root/data["genome"]),Ledger(root/".runtime/events.jsonl"),watch_config=watch)
     gateway=Gateway(data["openrouter_gateway"])
     model=OpenRouter(gateway,data["model"],data["max_usd_per_million_tokens"])
     tasks=json.loads((root/data["tasks_file"]).read_text(encoding="utf-8"))

@@ -26,8 +26,12 @@ class Supervisor:
             return self._attempt(config, checkpoint=checkpoint, candidate=candidate, test_command=test_command)
 
     def _attempt(self, config: dict, *, checkpoint: str, candidate: str, test_command: list[str]):
+        keep={checkpoint}
+        if config.get("clean_base_checkpoint"):
+            keep.add(config["clean_base_checkpoint"])
         # Restore the execution VM, including process state, before every attempt.
         self.cli.restore(self.worker, checkpoint)
+        self.cli.prune_checkpoints(self.worker, keep)
         self.cli.deny_network(self.worker)
         session = uuid.uuid4().hex
         lease = self.limits.allocate_worker(config["token_cap"] * config["rate"] / 1_000_000)
@@ -37,7 +41,10 @@ class Supervisor:
         self.cli.install_files(self.broker, {relative + "/config.json": json.dumps(config)})
         command = ["python3", "-c", "import os,runpy,sys; os.chdir('/home/sprite/brood'); sys.argv=['brood.remote_run','" + relative + "/config.json']; runpy.run_module('brood.remote_run',run_name='__main__')"]
         executor = ThreadPoolExecutor(max_workers=2)
-        future = executor.submit(self.cli.exec, self.broker, command, timeout=config["timeout"] + 75)
+        if config.get("transport")=="https":
+            future = executor.submit(self.cli.private_post,self.broker,"/task",{"task_id":session},timeout=config["timeout"]+75)
+        else:
+            future = executor.submit(self.cli.exec, self.broker, command, timeout=config["timeout"] + 75)
         seen = set()
         tool_future = None
         deadline = time.monotonic() + config["timeout"] + 30
@@ -46,6 +53,7 @@ class Supervisor:
                 if self.limits.stopped() or time.monotonic() >= deadline:
                     self.cli.bridge_reply(self.broker, relative + "/KILL", "stop\n")
                     self.cli.restore(self.worker, checkpoint)
+                    self.cli.prune_checkpoints(self.worker, keep)
                     raise Refused("task stopped; unconfirmed spend retained")
                 try:
                     request = self.cli.bridge_request(self.broker, relative + "/request.json")
@@ -76,7 +84,8 @@ class Supervisor:
                 response = tool_future.result()
                 self.cli.bridge_reply(self.broker, relative + "/response.json", json.dumps(response))
                 self.ledger.log("remote_tool", tool=request["tool"], task_id=config["task_id"])
-            outcome = json.loads(future.result())
+            response = future.result()
+            outcome = response if isinstance(response,dict) else json.loads(response)
             self.limits.check()
             if (outcome.get("task_id") != config["task_id"] or outcome.get("fake") is not False
                     or outcome.get("agent") != config["agent_id"]):
@@ -106,7 +115,9 @@ class Supervisor:
                         except Exception:
                             pass
                     self.cli.restore(self.worker, checkpoint)
-                except Exception:
+                    self.cli.prune_checkpoints(self.worker, keep)
+                except Exception as error:
+                    self.ledger.log("execution_cleanup_failed",worker=self.worker,reason=str(error) if isinstance(error,AdapterError) else type(error).__name__)
                     self.limits.kill()
                     raise Refused("execution cleanup failed; family killed") from None
                 finally:

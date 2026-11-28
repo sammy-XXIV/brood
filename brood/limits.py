@@ -168,6 +168,48 @@ class Limits:
         with self._transaction() as connection:
             return connection.execute("SELECT COALESCE(SUM(amount),0) FROM spend").fetchone()[0]
 
+    def replace_stopped_resource(self, previous: str, replacement: str):
+        """Operator repair reservation for execution/judge VMs; keeps the kill active."""
+        safe_name(previous); safe_name(replacement)
+        prefix=next((p for p in ("brood-execution","brood-judge") if previous==p or previous.startswith(p+"-")),None)
+        if prefix is None or not replacement.startswith(prefix+"-"):
+            self._refuse("only disposable infrastructure can be replaced")
+        with self._transaction() as connection:
+            killed=self.kill_file.exists() or connection.execute("SELECT 1 FROM flags WHERE name='kill'").fetchone()
+            if not killed:
+                self._refuse("infrastructure repair requires stopped family")
+            old=connection.execute("SELECT state FROM agents WHERE id=?",(previous,)).fetchone()
+            if old!=("active",) or connection.execute("SELECT 1 FROM agents WHERE id=?",(replacement,)).fetchone():
+                self._refuse("unknown resource or duplicate replacement")
+            connection.execute("UPDATE agents SET state='retired' WHERE id=?",(previous,))
+            connection.execute("INSERT INTO agents VALUES (?, 'active', 0)",(replacement,))
+        self.ledger.log("infrastructure_replacement_reserved",previous=previous,replacement=replacement,family_still_killed=True)
+
+    def resume_after_repair(self, resources: list[str], verify):
+        """Operator-only recovery after this controller's infrastructure failure."""
+        if not resources or any(not isinstance(name,str) for name in resources):
+            self._refuse("verified repair resources required")
+        def stamp():
+            return self.kill_file.stat().st_mtime_ns if self.kill_file.exists() else None
+        with self._transaction() as connection:
+            if not self.kill_file.exists() and not connection.execute("SELECT 1 FROM flags WHERE name='kill'").fetchone():
+                self._refuse("family is not stopped")
+            for name in resources:
+                if connection.execute("SELECT state FROM agents WHERE id=?",(name,)).fetchone()!=("active",):
+                    self._refuse("repair resource is not reserved")
+            original=stamp()
+        if verify() is not True:
+            self._refuse("live repair verification failed")
+        with self._transaction() as connection:
+            if stamp()!=original:
+                self._refuse("kill flag changed during recovery")
+            for name in resources:
+                if connection.execute("SELECT state FROM agents WHERE id=?",(name,)).fetchone()!=("active",):
+                    self._refuse("repair reservation changed")
+            self.kill_file.unlink(missing_ok=True)
+            connection.execute("DELETE FROM flags WHERE name='kill'")
+        self.ledger.log("operator_recovery_completed",resources=resources,budget_preserved=True)
+
     def claim_worker_lease(self,identifier: str):
         if not isinstance(identifier,str) or len(identifier)!=32:
             self._refuse("invalid worker budget allocation")

@@ -6,6 +6,7 @@ import hashlib
 import json
 import statistics
 import time
+import math
 from pathlib import Path
 
 from .grade import Grader
@@ -43,7 +44,7 @@ def aggregate(rows: list[dict]) -> dict:
     return result
 
 
-def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Path, *, restore, frozen: dict, pilot=False):
+def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Path, *, restore, frozen: dict, pilot=False, grader_factory=None):
     """execute runs a contestant in an isolated worker and returns a pulled clean candidate tree.
 
     restore must confirm the SAME initial checkpoint before every attempt.
@@ -63,7 +64,7 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
         writer.writeheader(); stream.flush()
         for seed in range(3):
             for task in tasks:
-                grader=Grader(Path(task["source"]),task["targets"],timeout=contestants[0]["timeout"])
+                grader=(grader_factory or Grader)(Path(task["source"]),task["targets"],timeout=contestants[0]["timeout"])
                 for contestant in contestants:
                     started=time.monotonic()
                     execution_seconds=0
@@ -80,10 +81,16 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
                             raise ValueError("fake result rejected")
                         if type(attempt["tokens"]) is not int or not 0 < attempt["tokens"] <= contestant["token_cap"]:
                             raise ValueError("invalid token accounting")
+                        duration=attempt["seconds"]
+                        if type(duration) not in (int,float) or not math.isfinite(duration) or not 0<=duration<=execution_seconds+1:
+                            raise ValueError("invalid agent clock")
+                        execution_seconds=duration
+                        row.update(tokens=attempt["tokens"],cost_usd=attempt["cost_usd"])
                         grade=grader.grade(Path(attempt["candidate"]))
-                        if execution_seconds>contestant["timeout"]:
-                            raise ValueError("attempt exceeded timeout")
-                        row.update(passed=grade["passed"],tokens=attempt["tokens"],cost_usd=attempt["cost_usd"],diff_bytes=grade["diff_bytes"])
+                        expired=execution_seconds>contestant["timeout"]
+                        row.update(passed=grade["passed"] and not expired,diff_bytes=grade["diff_bytes"])
+                        if expired:
+                            row["error"]="task_timeout"
                     except Exception as error:
                         row["error"]=type(error).__name__
                     row["seconds"]=execution_seconds
@@ -98,6 +105,8 @@ def evaluate_win(rows: list[dict],manifest: list[dict]) -> dict:
     keys=[(row["task_id"],row["contestant"],int(row["seed"])) for row in rows]
     if set(keys)!=expected or len(keys)!=len(expected) or any(truth(r.get("fake",False)) for r in rows):
         return {"established":False,"reason":"incomplete or fake benchmark; no claim"}
+    if any(row.get("error","") not in ("","task_timeout") for row in rows):
+        return {"established":False,"reason":"infrastructure or accounting errors prevent a fair comparison"}
     summary=aggregate(rows)
     try:
         child=summary["Child"]

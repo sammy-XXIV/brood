@@ -75,6 +75,14 @@ def install_path(relative: str):
         raise ValueError("unsafe install path")
 
 
+def revoke_restored_jobs(root: Path):
+    for config in (Path(root)/".runtime/bridge").glob("*/config.json"):
+        if config.is_symlink() or config.parent.is_symlink():
+            raise ValueError("unsafe restored job registration")
+        (config.parent/"KILL").write_text("checkpoint restore revoked this job\n")
+        config.replace(config.parent/"config.revoked.json")
+
+
 class Gateway:
     """Only accepts a gateway URL returned by Sprites connector discovery."""
 
@@ -227,7 +235,22 @@ class CLI:
         except (OSError, subprocess.TimeoutExpired):
             raise AdapterError("Sprites CLI unavailable or timeout") from None
         if result.returncode:
-            raise AdapterError("Sprites CLI failed; authentication or access may be required")
+            status=re.search(r"returned error:\s*(\d{3})",result.stderr)
+            reason="upstream HTTP "+status.group(1) if status else "exit "+str(result.returncode)
+            if args[0]=="api":
+                route=args[1].split("?")[0]
+                reason+="; operation="+("restore" if route.endswith("/restore") else "checkpoints" if route.endswith("/checkpoints") else "api")
+                try:
+                    events=[json.loads(line) for line in result.stdout.splitlines() if line.strip()]
+                    allowed={"complete","error","progress","info","stdout","stderr","started"}
+                    types=[event.get("type") for event in events if isinstance(event,dict)]
+                    reason+="; progress="+",".join(t if t in allowed else "other" for t in types[-8:])
+                except (ValueError,TypeError):
+                    pass
+            for phrase in ("no exit frame received","handshake","connection reset","permission denied","no such file","timed out","Service Unavailable"):
+                if phrase.lower() in (result.stderr+result.stdout).lower():
+                    reason+="; "+phrase
+            raise AdapterError("Sprites CLI failed ("+reason+")")
         return result.stdout
 
     def create(self, name: str, *, labels=()):
@@ -293,11 +316,13 @@ print(json.dumps(redact(result)))
     def get(self, name: str):
         return self.api("GET", f"/v1/sprites/{safe_name(name)}")
 
-    def api(self, method: str, path: str, data=None):
-        args = ["api", path, "--", "--request", method, "--max-time", "90", "--connect-timeout", "15", "--fail", "--silent", "--show-error"]
+    def api(self, method: str, path: str, data=None, *, timeout=90):
+        if type(timeout) is not int or not 1<=timeout<=300:
+            raise ValueError("invalid API deadline")
+        args = ["api", path, "--", "--request", method, "--max-time", str(timeout), "--connect-timeout", "15", "--fail", "--silent", "--show-error"]
         if data is not None:
             args += ["--header", "Content-Type: application/json", "--data-binary", json.dumps(data)]
-        output=self.call(args)
+        output=self.call(args,timeout=timeout+30)
         try:
             return json.loads(output)
         except json.JSONDecodeError:
@@ -326,13 +351,59 @@ print(json.dumps(redact(result)))
             raise AdapterError("CLI did not return checkpoint id")
         return match.group(1)
 
+    def prune_checkpoints(self, name: str, keep: set[str]):
+        safe_name(name)
+        if not keep or any(not re.fullmatch(r"v\d+", item) for item in keep):
+            raise ValueError("explicit retained checkpoints required")
+        path=f"/v1/sprites/{name}/checkpoints"
+        rows=self.api("GET",path)
+        if not isinstance(rows,list) or any(not isinstance(row,dict) or not re.fullmatch(r"Current|v\d+",row.get("id","")) for row in rows):
+            raise AdapterError("unknown checkpoint listing")
+        versions={row["id"] for row in rows if row["id"]!="Current"}
+        if not keep <= versions:
+            raise AdapterError("required clean checkpoint absent")
+        removed=versions-keep
+        for version in sorted(removed,key=lambda v:int(v[1:])):
+            self.call(["checkpoint","delete","--sprite",name,version])
+        remaining=self.api("GET",path)
+        if {row["id"] for row in remaining} - {"Current"} != keep:
+            raise AdapterError("old checkpoint deletion unconfirmed")
+        script="import pathlib,json; root=pathlib.Path('/.sprite/checkpoints'); old="+repr(sorted(removed))+"; print(json.dumps({'visible':[p.name for p in root.iterdir()], 'removed_still_accessible':[v for v in old if (root/v/'home/sprite/brood').exists()]}))"
+        mounted=json.loads(self.exec(name,["python3","-c",script]))
+        if set(mounted["visible"])-keep or mounted["removed_still_accessible"]:
+            raise AdapterError("previous task checkpoints remain accessible")
+
+    @contextmanager
+    def runtime_hold(self, name: str, seconds=600):
+        identity="brood-lifecycle-"+uuid.uuid4().hex
+        command=["curl","--unix-socket","/.sprite/api.sock","--max-time","10","--silent","--show-error",
+                 "--output","/dev/null","--write-out","%{http_code}"]
+        status=self.exec(name,[*command,"--request","POST","http://sprite/v1/tasks","--header","Content-Type: application/json",
+                               "--data-binary",json.dumps({"name":identity,"expire":seconds})],timeout=30).strip()
+        if status!="201":
+            raise AdapterError("runtime hold was not granted")
+        try:
+            yield
+        finally:
+            status=self.exec(name,[*command,"--request","DELETE","http://sprite/v1/tasks/"+identity],timeout=30).strip()
+            if status not in ("200","204","404"):
+                raise AdapterError("runtime hold release failed; finite expiry retained")
+
     def restore(self, name: str, checkpoint: str):
         if not re.fullmatch(r"v\d+", checkpoint):
             raise ValueError("invalid checkpoint")
-        events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoints/{checkpoint}/restore")
+        with self.runtime_hold(name):
+            self._restore_active(name,checkpoint)
+
+    def _restore_active(self, name: str, checkpoint: str):
+        if not re.fullmatch(r"v\d+", checkpoint):
+            raise ValueError("invalid checkpoint")
+        events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoints/{checkpoint}/restore",timeout=300)
         SpritesAPI._complete(events)
         # A restored spending database must never reuse a pre-restore global allocation.
         script="import pathlib,json; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()) if p.exists() else {}; d.pop('family_budget_lease',None); p.write_text(json.dumps(d)) if p.exists() else None"
+        import inspect
+        script+="\nfrom pathlib import Path\n"+inspect.getsource(revoke_restored_jobs)+"\nrevoke_restored_jobs(Path('/home/sprite/brood'))"
         self.exec(name,["python3","-c",script])
 
     def create_from_checkpoint(self,parent: str,checkpoint: str,child: str):
@@ -377,7 +448,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
         self.install_files(name,{folder+"/prompt.md":genome.prompt,folder+"/memory.md":genome.memory,
                                  folder+"/tools.json":json.dumps(genome.tools),folder+"/meta.json":json.dumps(genome.meta),
                                  ".runtime/tasks.json":"{}"})
-        code="import json,pathlib; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()); d['genome']='"+folder+"'; p.write_text(json.dumps(d))"
+        code="import json,pathlib; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()) if p.exists() else {}; d.update(mode='queue',genome='"+folder+"',private_url_verified=False); p.write_text(json.dumps(d))"
         self.exec(name,["python3","-c",code])
         if activate:
             if genome.meta["birth_score"] is None:
@@ -385,6 +456,7 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             resource=self.get(name)
             if resource.get("url_settings",{}).get("auth")!="sprite":
                 raise AdapterError("child task service requires private URL")
+            self.exec(name,["python3","-c","import pathlib,json; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()); d['private_url_verified']=True; p.write_text(json.dumps(d))"])
             self.api("PUT",f"/v1/sprites/{name}/services/brood",{"cmd":"python3","args":["-m","brood.server","--runtime","runtime_config.json"],"dir":"/home/sprite/brood","needs":[],"http_port":8080})
 
     def install_files(self,name: str,files: dict[str,str]):
@@ -420,11 +492,11 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
         script="import pathlib,json,base64;root=pathlib.Path('/home/sprite/brood');p=root/'"+relative+"';data=json.loads(p.read_text());[(q.parent.mkdir(parents=True,exist_ok=True),q.write_bytes(base64.b64decode(v,validate=True))) for k,v in data.items() for q in [root/k]];p.unlink()"
         return self.exec(name,["python3","-c",script])
 
-    def private_post(self,name: str,route: str,data: dict):
+    def private_post(self,name: str,route: str,data: dict,*,timeout=200):
         if route not in ("/task","/courtship","/kill"):
             raise ValueError("unsupported private route")
-        script="import urllib.request,json,sys; data=json.load(sys.stdin); req=urllib.request.Request('http://127.0.0.1:8080"+route+"',data=json.dumps(data).encode(),headers={'Content-Type':'application/json'}); print(urllib.request.urlopen(req,timeout=180).read().decode())"
-        return json.loads(self.exec(name,["python3","-c",script],stdin=json.dumps(data),timeout=200))
+        script="import urllib.request,json,sys; p=json.load(sys.stdin); req=urllib.request.Request('http://127.0.0.1:8080"+route+"',data=json.dumps(p['body']).encode(),headers={'Content-Type':'application/json'}); print(urllib.request.urlopen(req,timeout=p['timeout']-10).read().decode())"
+        return json.loads(self.exec(name,["python3","-c",script],stdin=json.dumps({"body":data,"timeout":timeout}),timeout=timeout))
 
     def artifact(self,name: str,relative: str):
         if not re.fullmatch(r"\.runtime/candidates/[a-f0-9]{32}",relative):

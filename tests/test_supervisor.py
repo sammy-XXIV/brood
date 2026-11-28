@@ -1,17 +1,20 @@
 import json
 import threading
+import pytest
 
 from brood.ledger import Ledger
 from brood.limits import Limits
 from brood.supervisor import Supervisor
 
 
-def test_supervisor_restores_relays_and_settles_only_confirmed_accounting(tmp_path):
+@pytest.mark.parametrize("transport",["exec","https"])
+def test_supervisor_restores_relays_and_settles_only_confirmed_accounting(tmp_path,transport):
     class FakeCLI:
         def __init__(self):
             self.calls=[]
             self.response=threading.Event()
         def restore(self,*args): self.calls.append("restore")
+        def prune_checkpoints(self,*args): self.calls.append("prune")
         def deny_network(self,*args): self.calls.append("deny")
         def install_files(self,name,files):
             self.calls.append("install")
@@ -20,6 +23,9 @@ def test_supervisor_restores_relays_and_settles_only_confirmed_accounting(tmp_pa
         def exec(self,*args,**kwargs):
             assert self.response.wait(3)
             return json.dumps({"agent":"parent-a","task_id":"dev", "run_id":"parent-run", "tests_passed":False,"tests_ran":True,"test_exit_code":1,"fake":False,"accounted_cost_usd":.001,"result":"failed"})
+        def private_post(self,name,route,body,**kwargs):
+            assert route=="/task" and set(body)=={"task_id"} and len(body["task_id"])==32
+            return json.loads(self.exec())
         def bridge_request(self,*args):
             return {"id":"a"*32,"tool":"run_tests","args":{},"timeout":1}
         def execute_tool(self,*args):
@@ -31,9 +37,9 @@ def test_supervisor_restores_relays_and_settles_only_confirmed_accounting(tmp_pa
     limits=Limits(tmp_path/"limits",ledger)
     limits.register("brood-parent-a")
     result=Supervisor(cli,"brood-parent-a","brood-worker",limits,ledger).attempt(
-        {"agent_id":"parent-a","token_cap":1000,"rate":4,"timeout":3,"task_id":"dev"},checkpoint="v1",
+        {"agent_id":"parent-a","transport":transport,"token_cap":1000,"rate":4,"timeout":3,"task_id":"dev"},checkpoint="v1",
         candidate=".runtime/candidates/"+"b"*32,test_command=["python3","-m","pytest"])
-    assert result["result"]=="failed" and cli.calls[:2]==["restore","deny"]
+    assert result["result"]=="failed" and cli.calls[:3]==["restore","prune","deny"]
     assert cli.calls.count("tool")==1 and limits.accounted_spend()==.001
     assert cli.calls.count("restore")==2
     from brood.genome import load
@@ -86,6 +92,7 @@ def test_kill_during_running_command_refuses_success_and_restores_worker(tmp_pat
             self.late_execution=False
             if self.restores>1: release.set()
         def deny_network(self,*args): pass
+        def prune_checkpoints(self,*args): pass
         def install_files(self,*args): pass
         def bridge_reply(self,*args): pass
         def exec(self,*args,**kwargs):

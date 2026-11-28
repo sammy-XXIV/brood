@@ -61,6 +61,9 @@ def from_config(config: Path) -> Worker:
     config=Path(config).resolve()
     root=config.parent
     data=json.loads(config.read_text(encoding="utf-8"))
+    if data.get("mode")=="queue":
+        from .remote_run import QueuedJobs
+        return QueuedJobs(root,load(root/data["genome"]),Ledger(root/".runtime/events.jsonl"))
     gateway=Gateway(data["openrouter_gateway"])
     model=OpenRouter(gateway,data["model"],data["max_usd_per_million_tokens"])
     tasks=json.loads((root/data["tasks_file"]).read_text(encoding="utf-8"))

@@ -7,6 +7,7 @@ import signal
 import subprocess
 import time
 import uuid
+from itertools import islice
 from pathlib import Path
 
 from .genome import Genome, validate, SECRET
@@ -33,11 +34,14 @@ class Workspace:
             raise ValueError("path outside workspace")
         return path
 
-    def read_file(self, path: str) -> str:
+    def read_file(self, path: str, start_line=1, max_lines=80) -> str:
         target = self.path(path)
-        if target.stat().st_size > 64_000:
+        if type(start_line) is not int or not 1<=start_line<=100_000 or type(max_lines) is not int or not 1<=max_lines<=200:
+            raise ValueError("invalid file range")
+        if target.stat().st_size > 1_000_000:
             raise ValueError("file too large")
-        return str(redact(target.read_text(encoding="utf-8")))
+        with target.open(encoding="utf-8") as stream:
+            return str(redact("".join(islice(stream,start_line-1,start_line-1+max_lines))))
 
     def write_file(self, path: str, content: str) -> str:
         if not isinstance(content, str) or len(content) > 64_000 or SECRET.search(content):
@@ -110,8 +114,9 @@ class Agent:
         tests_ran=False
         test_exit_code=None
         protocol = '\nReply as JSON: {"tool":"read_file","args":{"path":"file"}} or {"done":true,"lesson":"brief lesson"}. One tool per turn. Available tools: '
-        protocol += ('Tool args: read_file {path}; write_file {path,content}; shell {argv:[strings]}; '
-                     'run_tests {}, git_status {}, git_diff {}. Paths are relative to the task checkout. ')
+        protocol += ('Tool args: read_file {path,start_line?,max_lines?} (1-based, default 80 lines, max 200); '
+                     'write_file {path,content}; shell {argv:[strings]}; run_tests {}, git_status {}, git_diff {}. '
+                     'Outputs are capped at 2000 characters; inspect large files in small ranges. Paths are relative to the task checkout. ')
         messages = [{"role": "system", "content": self.genome.prompt + "\n" + self.genome.memory + protocol + json.dumps(self.genome.tools)},
                     {"role": "user", "content": issue[:12_000]}]
         result, lesson, tests_passed = "exhausted", "", False
@@ -159,6 +164,11 @@ class Agent:
                 if tool not in {t["name"] for t in self.genome.tools}:
                     raise ValueError("tool outside genome")
                 tool_result = self.workspace.call(tool, action.get("args", {}), max(.1, min(30, timeout - (time.monotonic()-started))))
+                if tool=="run_tests":
+                    test_exit_code=tool_result.get("exit_code") if isinstance(tool_result,dict) else None
+                    tests_ran=type(test_exit_code) is int
+                elif tool in ("write_file","shell"):
+                    tests_ran,test_exit_code=False,None
                 messages += [{"role": "assistant", "content": response["content"]}, {"role": "user", "content": json.dumps(redact(tool_result))}]
                 self.ledger.log("tool_step", agent=self.genome.meta["id"], tool=tool, step=step)
         except Exception as error:

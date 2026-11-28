@@ -43,7 +43,7 @@ def make_server(genome, ledger, *, host="0.0.0.0", port=8080, accept_peer=lambda
 
         def do_GET(self):
             if self.path == "/health":
-                return self.respond(200, {"agent": summary(genome), "killed": stopped()})
+                return self.respond(200, {"agent": summary(genome), "killed": stopped(), "controller_mode":controller_mode})
             self.respond(404, {"error": "unknown route"})
 
         def do_POST(self):
@@ -80,8 +80,12 @@ def main():
     parser.add_argument("--genome", default="genomes/parent_a")
     parser.add_argument("--ledger", default=".runtime/events.jsonl")
     parser.add_argument("--port", type=int, default=8080)
-    parser.add_argument("--runtime",type=Path)
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--runtime",type=Path)
+    mode.add_argument("--summary",action="store_true")
     args = parser.parse_args()
+    if args.runtime is None and not args.summary and Path("runtime_config.json").is_file():
+        args.runtime=Path("runtime_config.json")
     if args.runtime:
         from .worker import from_config
         config=json.loads(args.runtime.read_text())

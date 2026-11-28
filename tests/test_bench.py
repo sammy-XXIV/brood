@@ -120,3 +120,45 @@ def test_grader_subprocesses_import_candidate_src_tree(tmp_path):
     grader=Grader(source,["test_value.py::test_target"],python=sys.executable)
     (source/"src/value.py").write_text("def value(x):\n    return 1\n")
     assert grader.grade(source)["passed"]
+
+
+def test_runner_uses_agent_elapsed_time_and_keeps_usage_when_grading_fails(tmp_path):
+    import time
+    from brood.ledger import Ledger
+    tasks=[{"id":"unit-"+str(i),"kind":kind,"split":"dev","repo":"unit/fixture","commit":str(i)*40,
+            "issue_url":"https://github.com/unit/fixture/issues/"+str(i),"issue":"unit fixture","targets":["test_x.py"],"source_paths":["x.py"],"source":str(tmp_path)}
+           for i,kind in enumerate(("A","B","Mixed"),1)]
+    contestants=[{"contestant":name,"model":"unit","token_cap":100,"timeout":.01,"tools":[],"fake":False}
+                 for name in ("Parent A","Parent B","Child","Control","Baseline")]
+    class Judge:
+        calls=0
+        def __init__(self,*args,**kwargs):pass
+        def grade(self,*args):
+            Judge.calls+=1
+            if Judge.calls==1:raise ValueError("unit grading error")
+            return {"passed":True,"diff_bytes":1}
+    def execute(*args):
+        time.sleep(.015)
+        return {"fake":False,"tokens":2,"cost_usd":.001,"seconds":.001,"candidate":str(tmp_path)}
+    destination=tmp_path/"results.csv"
+    run(tasks,contestants,execute,Ledger(tmp_path/"events"),destination,restore=lambda _:True,
+        frozen={"preregistered":True,"genomes_frozen":True,"preparation_budget_equal":True},pilot=True,grader_factory=Judge)
+    rows=list(csv.DictReader(destination.open()))
+    assert len(rows)==45 and all(r["passed"]=="True" and float(r["seconds"])==.001 for r in rows[1:])
+    assert rows[0]["tokens"]=="2" and float(rows[0]["cost_usd"])==.001 and rows[0]["error"]=="ValueError"
+
+
+def test_infrastructure_errors_cannot_establish_a_win():
+    from bench.run_bench import evaluate_win,CONTESTANTS
+    tasks=[]
+    for kind,count in (("A",3),("B",2),("Mixed",3)):
+        for i in range(8):
+            index=len(tasks)+1
+            tasks.append({"id":f"unit-{index}","kind":kind,"split":"heldout" if i<count else "dev",
+                "repo":"unit/fixture","commit":f"{index:040x}","issue_url":f"https://github.com/unit/fixture/issues/{index}",
+                "issue":"unit fixture","targets":["test_x.py"],"source_paths":["x.py"]})
+    rows=[{"task_id":t["id"],"contestant":name,"seed":seed,"kind":t["kind"],"split":t["split"],"fake":False,
+           "passed":name=="Child","error":""} for t in tasks for name in CONTESTANTS for seed in range(3)]
+    assert evaluate_win(rows,tasks)["established"]
+    rows[0]["error"]="AdapterError"
+    assert not evaluate_win(rows,tasks)["established"]

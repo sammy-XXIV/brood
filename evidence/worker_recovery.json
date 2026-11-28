@@ -1,0 +1,16 @@
+{
+  "verified": true,
+  "retired": {
+    "id": "sprite-119dd5e4-8c29-4ebc-99df-96e5b29ec9fa",
+    "name": "brood-execution"
+  },
+  "replacement": {
+    "worker": "brood-execution-2",
+    "id": "sprite-e441c948-a7c8-4b3f-b50e-fa2a577b6a5c",
+    "checkpoint": "v2",
+    "python": "/home/sprite/brood/.runtime/grader-venv/bin/python",
+    "python_version": "3.14.4"
+  },
+  "restore_removed_canary": true,
+  "family_still_killed": true
+}

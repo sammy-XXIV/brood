@@ -2,7 +2,7 @@
 
 One personal agent fails a GitHub issue. Two agents exchange summaries and consent to a pairing. A child inherits their prompts and lessons, receives exactly one mutation, passes a birth test, and can then receive the failed task. Tests decide whether its patch earns a PR.
 
-**Current status: real Sprite deployed; local rehearsal works; live build incomplete.** The private agent service runs at https://brood-parent-a-3kx3.sprites.app. Remote health, credential-pattern scanning and an actual checkpoint/restore smoke are verified. No model/GitHub connector, real PR or model benchmark has been verified yet. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
+**Current status: real connector-backed agent works; live build incomplete.** The private agent service runs at https://brood-parent-a-3kx3.sprites.app. Real OpenRouter and GitHub requests, an isolated model/tool smoke task, credential-pattern scans and checkpoint/restore checks are verified. A real PR and scored model benchmark remain pending. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.
 
 ## Run locally
 
@@ -37,9 +37,10 @@ The rehearsal executes actual pytest failures and fixes on tiny synthetic fixtur
 Trusted operator/controller: limits.sqlite + append-only events.jsonl
   |  lives outside worker checkpoints; reserves the family spending budget
   |
-  +-- parent agent ---- model adapter ---- Sprites OpenRouter gateway
+  +-- trusted model Sprite ---- adapter ---- Sprites OpenRouter gateway
   |       |
-  |       +-- tools/tests ---- networkless Linux execution sandbox
+  |       +-- tool queue ---- denied-network execution Sprite
+  |                              (no connector permission)
   |
   +-- courtship <--- SUMMARY ONLY ---> partner HTTPS API
   |       |
@@ -50,7 +51,7 @@ Trusted operator/controller: limits.sqlite + append-only events.jsonl
   |                                      | PASS: install/activate child
   |                                      | FAIL: restore/delete/refuse
   |
-  +-- independently graded artifact --> GitHub connector --> branch + PR
+  +-- artifact --> separate judge Sprite --> GitHub connector --> branch + PR
 ```
 
 `sprites_adapter.py` owns Sprites/connector transport and LocalFake lifecycle. `llm.py` and `github_adapter.py` own their provider operations. `genome.py` validates on both load and save. `agent.py` counts total model usage, bounds steps/time/output, and runs the test command itself. `worker.py` accepts registered task IDs and starts each attempt in a fresh checkout. `server.py` exposes summary courtship by default; private runtime configuration enables task and kill routes. Visitors cannot submit shell commands, paths, files or genomes.
@@ -95,7 +96,15 @@ The platform rejected the Bubblewrap namespace probe. The live execution path in
 
 `QueuedWorkspace` sends tool requests to an operator-side supervisor over Sprites filesystem/exec APIs. The supervisor executes them only on the isolated worker and returns correlated results. It restores the worker checkpoint before each task and reserves the complete task budget outside all checkpoints. Confirmed usage settles the reservation; unknown usage retains it. The broker uses a finite Tasks API hold during model execution. This relay opens no localhost server.
 
+Private runtime services also accept registered owner job IDs through `/task`; arbitrary paths, commands and configurations are refused. The operator uses the authenticated HTTPS Sprites control plane to reach the private service over its local socket. This is an owner relay, not a claim that agents carry platform tokens or directly authenticate each other's private URLs. `server.py` loads an owner-installed `runtime_config.json` automatically; `--summary` forces visitor-only mode.
+
+Restores create pre-restore snapshots, potentially including earlier candidate fixes. The supervisor deletes all task snapshots except its explicit current task/clean base, verifies the remaining API inventory and checks deleted mount paths before allowing work. The real pruning check is recorded in `evidence/checkpoint_pruning.json`. A later cleanup failure correctly killed the family; an execution worker was replaced and both workers passed recovery checks before the controller resumed. Recovery preserves the spend database and refuses if a new kill arrives during verification.
+
 A real unscored fixture task completed through this relay in 54 seconds: 3,145 tokens, USD 0.0014368 reported, with a final successful test execution. The development record includes four earlier refusals/interruptions; this is repeated infrastructure debugging, not pass@1 evidence. See `evidence/remote_agent_smoke.json`. Re-run with `python -m scripts.live_smoke --cli sprite --org YOUR_ORG` after the owned parent and execution resources are recorded locally. Both real workspaces/environments returned zero credential-pattern findings in `evidence/credential_scans.json`.
+
+The registered private task API also completed a real fixture in 36 seconds, using 3,233 tokens at reported cost USD 0.0014876. Use `--transport https` for that owner-relayed path. It remains an infrastructure check, not a benchmark score.
+
+Subsequent timeouts prompted finite Tasks API holds around lifecycle operations and grading, plus a bounded 300-second restore deadline. Agent task limits remain unchanged. Six consecutive real restore/prune/canary checks passed afterward; see `evidence/lifecycle_audit.json`. This is bounded recovery evidence, not a guarantee of provider availability.
 
 `scripts/check_no_secrets.sh` prints only finding locations/counts, never matching values. Without `--files-only`, it scans the selected workspace and current process environment. A zero finding count is scoped evidence for known patterns, not proof that every conceivable credential is absent from an entire filesystem. The real Sprite workspace/environment scan returned zero credential-pattern findings; see `evidence/sprite_smoke.json`.
 

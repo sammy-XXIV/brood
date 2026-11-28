@@ -42,6 +42,23 @@ def test_agent_cannot_self_declare_green(tmp_path):
     assert agent.run("fix")["tests_passed"] is False
 
 
+def test_failed_test_evidence_survives_step_exhaustion_but_not_a_later_edit(tmp_path):
+    actions=[reply({"tool":"run_tests","args":{}}),reply({"tool":"write_file","args":{"path":"value.py","content":"x=2"}})]
+    workspace=Workspace(tmp_path,[sys.executable,"-c","raise SystemExit(1)"])
+    genome=load(Path("genomes/parent_a"))
+    first=Agent(genome,LocalFake(actions),workspace,Ledger(tmp_path/"events1")).run("fix",max_steps=1)
+    assert first["tests_ran"] and first["test_exit_code"]==1
+    second=Agent(genome,LocalFake(actions),workspace,Ledger(tmp_path/"events2")).run("fix",max_steps=2)
+    assert not second["tests_ran"] and second["test_exit_code"] is None
+
+
+def test_file_tool_can_read_bounded_ranges_in_large_repository_files(tmp_path):
+    (tmp_path/"core.py").write_text("header\n"*20000+"needle\n")
+    workspace=Workspace(tmp_path,[sys.executable,"-c","pass"])
+    assert workspace.read_file("core.py",start_line=20001,max_lines=1)=="needle\n"
+    with pytest.raises(ValueError):workspace.read_file("core.py",max_lines=201)
+
+
 def test_token_overflow_is_refused(tmp_path):
     model = LocalFake([reply({"done": True}, tokens=1001)])
     agent = Agent(load(Path("genomes/parent_a")), model, Workspace(tmp_path, [sys.executable, "-c", "pass"]), Ledger(tmp_path / "events"))

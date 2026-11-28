@@ -1,0 +1,41 @@
+{
+  "scope": "Maintenance only; family remains killed; no model tasks",
+  "cycles": [
+    {
+      "worker": "brood-execution-2",
+      "cycle": 0,
+      "restore_verified": true,
+      "seconds": 195.73400000000402
+    },
+    {
+      "worker": "brood-execution-2",
+      "cycle": 1,
+      "restore_verified": true,
+      "seconds": 199.59399999999732
+    },
+    {
+      "worker": "brood-execution-2",
+      "cycle": 2,
+      "restore_verified": true,
+      "seconds": 222.5
+    },
+    {
+      "worker": "brood-judge",
+      "cycle": 0,
+      "restore_verified": true,
+      "seconds": 21.79699999999866
+    },
+    {
+      "worker": "brood-judge",
+      "cycle": 1,
+      "restore_verified": true,
+      "seconds": 63.76600000000326
+    },
+    {
+      "worker": "brood-judge",
+      "cycle": 2,
+      "restore_verified": true,
+      "seconds": 65.32800000000134
+    }
+  ]
+}

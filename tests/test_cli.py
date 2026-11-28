@@ -58,3 +58,51 @@ def test_binary_upload_validates_paths_before_encoding(monkeypatch):
     assert len(seen)==1
     with pytest.raises(ValueError):
         cli.install_bytes("brood-worker",{"/tmp/outside":b"bad"})
+
+
+def test_prune_removes_pre_restore_snapshots_and_checks_visible_mounts(monkeypatch):
+    cli=CLI("unused");deleted=[]
+    versions=[{"id":"Current"},{"id":"v1"},{"id":"v2"}]
+    monkeypatch.setattr(cli,"api",lambda *args:list(versions))
+    def call(args,**kwargs):
+        deleted.append(args)
+        versions[:]=[row for row in versions if row["id"]!=args[-1]]
+        return ""
+    monkeypatch.setattr(cli,"call",call)
+    monkeypatch.setattr(cli,"exec",lambda *args,**kwargs:'{"visible":["v1"],"removed_still_accessible":[]}')
+    cli.prune_checkpoints("brood-worker",{"v1"})
+    assert deleted==[["checkpoint","delete","--sprite","brood-worker","v2"]]
+
+
+def test_restore_wakes_worker_before_requesting_rollback(monkeypatch):
+    cli=CLI("unused");steps=[]
+    def execute(name,argv,**kwargs):
+        if argv[0]=="curl":
+            method=argv[argv.index("--request")+1]
+            steps.append("hold:"+method)
+            return "201" if method=="POST" else "204"
+        steps.append("exec")
+        return ""
+    monkeypatch.setattr(cli,"exec",execute)
+    monkeypatch.setattr(cli,"api",lambda *args,**kwargs:steps.append("restore") or [{"type":"complete","data":"v1"}])
+    cli.restore("brood-worker","v1")
+    assert steps==["hold:POST","restore","exec","hold:DELETE"]
+
+
+def test_restore_revokes_registered_jobs_without_erasing_their_results(tmp_path):
+    from brood.sprites_adapter import revoke_restored_jobs
+    job=tmp_path/".runtime/bridge"/("a"*32);job.mkdir(parents=True)
+    (job/"config.json").write_text('{"lease_id":"old"}')
+    (job/"result.json").write_text('{"result":"failed"}')
+    revoke_restored_jobs(tmp_path)
+    assert not (job/"config.json").exists() and (job/"KILL").exists()
+    assert (job/"result.json").read_text()=='{"result":"failed"}'
+    revoke_restored_jobs(tmp_path)
+
+
+def test_lifecycle_http_deadline_is_explicit_and_bounded(monkeypatch):
+    cli=CLI("unused");seen=[]
+    monkeypatch.setattr(cli,"call",lambda args,**kwargs:seen.append((args,kwargs)) or '{}')
+    cli.api("POST","/v1/sprites/brood-worker/checkpoints/v1/restore",timeout=300)
+    assert seen[0][1]["timeout"]==330
+    assert seen[0][0][seen[0][0].index("--max-time")+1]=="300"

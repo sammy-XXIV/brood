@@ -10,3 +10,6 @@ genomes/children/*/
 !genomes/children/.gitkeep
 *.egg-info/
 KILL
+.sprite
+.sprites/
+runtime_config.json

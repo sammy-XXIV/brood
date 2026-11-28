@@ -34,6 +34,7 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
         workspace = sprites.create_from_checkpoint(parent_sprite, checkpoint, identifier)
         spawned = True
         save(child, child_dir)
+        sprites.prepare_child(child,activate=False)
         ledger.log("birth_started", child=identifier, checkpoint=checkpoint)
         scores = evaluate(child, workspace)
         if not isinstance(scores, dict) or set(scores) != {"A", "B"} or not all(valid_score(s) for s in scores.values()):
@@ -45,6 +46,7 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
         if isinstance(workspace, dict):
             child.meta["sprite_url"] = workspace["url"]
         save(child, child_dir)
+        sprites.prepare_child(child,activate=True)
         limits.finish_birth(identifier, True)
         ledger.log("birth_passed", child=identifier, scores=scores, checkpoint=checkpoint, fake=sprites.is_fake)
         return child
@@ -62,8 +64,14 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
             except Exception:
                 cleanup_ok = False
         if child_dir.exists():
-            shutil.rmtree(child_dir)
-        limits.finish_birth(identifier, False)
+            try:
+                shutil.rmtree(child_dir)
+            except OSError:
+                cleanup_ok=False
+        try:
+            limits.finish_birth(identifier, False)
+        except Exception:
+            cleanup_ok=False
         ledger.log("birth_failed", child=identifier, reason=type(error).__name__, rollback_complete=cleanup_ok, fake=sprites.is_fake)
         if not cleanup_ok:
             limits.kill()

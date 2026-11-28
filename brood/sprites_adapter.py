@@ -67,6 +67,23 @@ def discover_connectors(transport: Callable = http):
     return transport("GET", "https://api.sprites.dev/v1/gateway/list", None, {})
 
 
+def connector_url(discovery,provider: str) -> str:
+    found=set()
+    def visit(value):
+        if isinstance(value,dict):
+            if value.get("provider")==provider and isinstance(value.get("gateway_base_url"),str):
+                found.add(Gateway(value["gateway_base_url"]).base_url)
+            for child in value.values():
+                visit(child)
+        elif isinstance(value,list):
+            for child in value:
+                visit(child)
+    visit(discovery)
+    if len(found)!=1:
+        raise AdapterError("connector absent or ambiguous; use the exact discovery URL")
+    return found.pop()
+
+
 class SpritesAPI:
     """Operator-side only. Never instantiate or upload its credential source in a Sprite."""
 
@@ -145,6 +162,10 @@ class LocalFake:
         shutil.copytree(source,destination,symlinks=True)
         return destination
 
+    def prepare_child(self,genome,*,activate=False):
+        from .genome import save
+        save(genome,self.root/genome.meta["id"]/"genome")
+
     def restore(self, name: str, checkpoint: str):
         owner, source = self.snapshots[checkpoint]
         if owner != name:
@@ -212,6 +233,9 @@ class CLI:
             raise ValueError("invalid checkpoint")
         events=self.api("POST",f"/v1/sprites/{safe_name(name)}/checkpoints/{checkpoint}/restore")
         SpritesAPI._complete(events)
+        # A restored spending database must never reuse a pre-restore global allocation.
+        script="import pathlib,json; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()) if p.exists() else {}; d.pop('family_budget_lease',None); p.write_text(json.dumps(d)) if p.exists() else None"
+        self.exec(name,["python3","-c",script])
 
     def create_from_checkpoint(self,parent: str,checkpoint: str,child: str):
         if not re.fullmatch(r"v\d+",checkpoint):
@@ -234,6 +258,10 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
         files=json.loads(base64.b64decode(payload,validate=True))
         if not files or len(payload)>4_000_000:
             raise AdapterError("checkpoint workspace export missing or oversized")
+        if "runtime_config.json" in files:
+            configuration=json.loads(files["runtime_config.json"])
+            configuration.pop("family_budget_lease",None)
+            files["runtime_config.json"]=json.dumps(configuration)
         resource=self.create(child)
         try:
             self.install_files(child,files)
@@ -241,6 +269,25 @@ print(base64.b64encode(json.dumps(files).encode()).decode())
             self.destroy(child)
             raise
         return resource
+
+    def prepare_child(self,genome,*,activate=False):
+        from dataclasses import asdict
+        from .genome import validate
+        validate(genome)
+        name=genome.meta["id"]
+        folder="genomes/children/"+safe_name(name)
+        self.install_files(name,{folder+"/prompt.md":genome.prompt,folder+"/memory.md":genome.memory,
+                                 folder+"/tools.json":json.dumps(genome.tools),folder+"/meta.json":json.dumps(genome.meta),
+                                 ".runtime/tasks.json":"{}"})
+        code="import json,pathlib; p=pathlib.Path('/home/sprite/brood/runtime_config.json'); d=json.loads(p.read_text()); d['genome']='"+folder+"'; p.write_text(json.dumps(d))"
+        self.exec(name,["python3","-c",code])
+        if activate:
+            if genome.meta["birth_score"] is None:
+                raise AdapterError("unapproved child activation")
+            resource=self.get(name)
+            if resource.get("url_settings",{}).get("auth")!="sprite":
+                raise AdapterError("child task service requires private URL")
+            self.api("PUT",f"/v1/sprites/{name}/services/brood",{"cmd":"python3","args":["-m","brood.server","--runtime","runtime_config.json"],"dir":"/home/sprite/brood","needs":[],"http_port":8080})
 
     def install_files(self,name: str,files: dict[str,str]):
         import base64
@@ -270,6 +317,27 @@ for p in root.rglob('*'):
 print(json.dumps(files))
 """.replace("RELATIVE",relative)
         return json.loads(self.exec(name,["python3","-c",script]))
+
+    def connector_smoke(self,name: str,gateway: str,model: str,rate: float):
+        Gateway(gateway)
+        script="""import os,json,sys
+os.chdir('/home/sprite/brood')
+from brood.sprites_adapter import Gateway
+from brood.llm import OpenRouter
+from brood.ledger import Ledger
+from brood.limits import Limits
+from pathlib import Path
+p=json.load(sys.stdin)
+model=OpenRouter(Gateway(p['gateway']),p['model'],p['rate'])
+ledger=Ledger(Path('.runtime/smoke-events.jsonl'))
+limits=Limits(Path('.runtime/smoke-control'),ledger,spend_cap=.02)
+reservation=limits.reserve_spend(model.reserve_cost(200))
+reply=model.complete([{'role':'user','content':'Reply exactly BROOD_CONNECTOR_OK.'}],32)
+limits.settle_spend(reservation,reply['cost_usd'])
+if reply['content'].strip()!='BROOD_CONNECTOR_OK': raise SystemExit('connector smoke response invalid')
+print(json.dumps({'verified':True,'model':model.model,'tokens':reply['tokens'],'cost_usd':reply['cost_usd']}))
+"""
+        return json.loads(self.exec(name,["python3","-c",script],stdin=json.dumps({"gateway":gateway,"model":model,"rate":rate})))
 
     def destroy(self, name: str):
         self.api("DELETE", f"/v1/sprites/{safe_name(name)}")

@@ -35,11 +35,12 @@ def scan(root: Path, environment=None) -> list[str]:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("root", nargs="?", default=".")
+    parser.add_argument("--files-only",action="store_true",help="scan repository files without inspecting the operator environment")
     args = parser.parse_args()
-    findings = scan(Path(args.root))
+    findings = scan(Path(args.root),environment={} if args.files_only else None)
     for finding in findings:
         print(finding)
-    print(f"credential-pattern findings: {len(findings)}; scope: workspace and current process environment")
+    print(f"credential-pattern findings: {len(findings)}; scope: workspace"+("" if args.files_only else " and current process environment"))
     raise SystemExit(1 if findings else 0)
 
 

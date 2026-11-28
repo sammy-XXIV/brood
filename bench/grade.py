@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import difflib
 import os
 import shutil
 import subprocess
@@ -49,6 +50,7 @@ def run_pytest(root: Path, targets: list[str], python: str, timeout: float) -> T
         report = Path(temporary) / "report.xml"
         env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG") if key in os.environ}
         env.update({"PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+        env["PYTHONPATH"]=os.pathsep.join([str(root/"src"),str(root)])
         try:
             # Import the trusted installed runner under isolated mode BEFORE adding source.
             bootstrap = "import pytest,sys; sys.path.insert(0,sys.argv.pop(1)); sys.path.insert(0,sys.argv.pop(1)); raise SystemExit(pytest.main(sys.argv[1:]))"
@@ -103,6 +105,12 @@ class Grader:
         for name in self.files.keys() | changed.keys():
             if protected(Path(name)) and changed.get(name) != self.files.get(name):
                 return {"passed": False, "reason": "protected tests changed", "diff_bytes": 0}
+            before=self.files.get(name,b"")
+            after=changed.get(name,b"")
+            if after!=before:
+                for marker in (b"junitxml",b"<testsuite",b"os._exit",b"pytest.main",b"_pytest."):
+                    if after.count(marker)>before.count(marker):
+                        return {"passed":False,"reason":"candidate interferes with test harness","diff_bytes":0}
         with tempfile.TemporaryDirectory(prefix="brood-grade-") as directory:
             root = Path(directory)
             self._write(root, changed)
@@ -111,5 +119,6 @@ class Grader:
         passed = (self.baseline.target_red and target.exit_code == 0 and bool(target.passed)
                   and not target.failed and not target.errors and full.exit_code == 0
                   and not full.failed and not full.errors and self.baseline.passing_tests <= full.passed)
-        diff = sum(max(len(self.files.get(name,b"")), len(changed.get(name,b""))) for name in self.files.keys() | changed.keys() if self.files.get(name) != changed.get(name))
+        diff = sum(len(b"".join(difflib.diff_bytes(difflib.unified_diff,self.files.get(name,b"").splitlines(keepends=True),changed.get(name,b"").splitlines(keepends=True))))
+                   for name in self.files.keys() | changed.keys() if self.files.get(name) != changed.get(name))
         return {"passed": passed, "reason": "pass" if passed else "target or regression test failed", "diff_bytes": diff}

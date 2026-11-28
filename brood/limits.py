@@ -31,6 +31,7 @@ class Limits:
             connection.execute("CREATE TABLE IF NOT EXISTS spend (id TEXT PRIMARY KEY, amount REAL NOT NULL, settled INTEGER NOT NULL)")
             connection.execute("CREATE TABLE IF NOT EXISTS flags (name TEXT PRIMARY KEY)")
             connection.execute("CREATE TABLE IF NOT EXISTS courtships (id TEXT PRIMARY KEY, fingerprints TEXT NOT NULL, at REAL NOT NULL, used INTEGER NOT NULL)")
+            connection.execute("CREATE TABLE IF NOT EXISTS worker_leases (id TEXT PRIMARY KEY)")
 
     @contextmanager
     def _transaction(self):
@@ -140,6 +141,21 @@ class Limits:
                 self._refuse("spend cap")
             connection.execute("INSERT INTO spend VALUES (?, ?, 0)", (identifier, amount))
         return identifier
+
+    def allocate_worker(self,amount: float) -> dict:
+        # Retain the entire reservation, including unknown/unused spend, across restores.
+        identifier=self.reserve_spend(amount)
+        self.ledger.log("worker_budget_allocated",reservation=identifier,ceiling_usd=amount)
+        return {"id":identifier,"ceiling_usd":amount}
+
+    def claim_worker_lease(self,identifier: str):
+        if not isinstance(identifier,str) or len(identifier)!=32:
+            self._refuse("invalid worker budget allocation")
+        with self._transaction() as connection:
+            self._check(connection)
+            if connection.execute("SELECT 1 FROM worker_leases WHERE id=?",(identifier,)).fetchone():
+                self._refuse("worker budget allocation already used")
+            connection.execute("INSERT INTO worker_leases VALUES (?)",(identifier,))
 
     def settle_spend(self, identifier: str, actual: float):
         if type(actual) not in (int, float) or not math.isfinite(actual) or actual < 0:

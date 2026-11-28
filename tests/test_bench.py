@@ -46,6 +46,13 @@ def test_grader_refuses_pytest_shadow(tmp_path):
     assert grader.grade(source)["reason"] == "protected tests changed"
 
 
+def test_grader_rejects_source_attempt_to_forge_report(tmp_path):
+    source=tmp_path/"source";fixture_repo(source)
+    grader=Grader(source,["test_value.py::test_target"],python=sys.executable)
+    (source/"value.py").write_text("import sys,os\nfrom pathlib import Path\nreport=next(a.split('=',1)[1] for a in sys.argv if a.startswith('--junitxml='))\nPath(report).write_text('<testsuite errors=\"0\"><testcase classname=\"test_value\" name=\"test_target\"/><testcase classname=\"test_value\" name=\"test_existing\"/></testsuite>')\nos._exit(0)\n")
+    assert grader.grade(source)["passed"] is False
+
+
 def test_missing_or_already_green_target_invalid(tmp_path):
     source = tmp_path / "source"
     fixture_repo(source)
@@ -89,3 +96,13 @@ def test_runner_requires_validated_task_set_before_results(tmp_path):
         run([],rows,lambda *_:None,Ledger(tmp_path/"events"),tmp_path/"results.csv",restore=lambda _:True,
             frozen={"preregistered":True,"genomes_frozen":True,"preparation_budget_equal":True})
     assert not (tmp_path/"results.csv").exists()
+
+
+def test_grader_subprocesses_import_candidate_src_tree(tmp_path):
+    source=tmp_path/"source";fixture_repo(source)
+    (source/"src").mkdir();(source/"value.py").replace(source/"src/value.py")
+    with (source/"test_value.py").open("a") as stream:
+        stream.write("\ndef test_subprocess():\n    import subprocess,sys\n    result=subprocess.run([sys.executable,'-c','from value import value; assert value(0)==1'],capture_output=True)\n    assert result.returncode==0\n")
+    grader=Grader(source,["test_value.py::test_target"],python=sys.executable)
+    (source/"src/value.py").write_text("def value(x):\n    return 1\n")
+    assert grader.grade(source)["passed"]

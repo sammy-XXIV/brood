@@ -14,12 +14,13 @@ from .ledger import Ledger, redact
 
 
 class Workspace:
-    def __init__(self, root: Path, test_command: list[str], *, allow_shell: bool = False, stop=lambda: False):
+    def __init__(self, root: Path, test_command: list[str], *, allow_shell: bool = False, stop=lambda: False, execution=None):
         self.root = Path(root).resolve(strict=True)
         if not test_command or not all(isinstance(arg, str) for arg in test_command):
             raise ValueError("test command required")
         self.test_command = test_command
         self.allow_shell, self.stop = allow_shell, stop
+        self.execution=execution
 
     def path(self, name: str, write=False) -> Path:
         relative = Path(name)
@@ -51,6 +52,10 @@ class Workspace:
             raise ValueError("invalid command")
         if self.stop():
             raise ValueError("kill switch active")
+        if self.execution:
+            if not self.execution.verified:
+                raise ValueError("execution sandbox unverified")
+            argv=self.execution.command(self.root,argv)
         environment = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG") if key in os.environ}
         environment.update({"PYTHONDONTWRITEBYTECODE": "1", "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"})
         output = self.root / ".brood-output"

@@ -66,24 +66,27 @@ def run(tasks: list[dict], contestants: list[dict], execute, ledger, results: Pa
                 grader=Grader(Path(task["source"]),task["targets"],timeout=contestants[0]["timeout"])
                 for contestant in contestants:
                     started=time.monotonic()
+                    execution_seconds=0
                     row={"task_id":task["id"],"contestant":contestant["contestant"],"kind":task["kind"],"split":task["split"],"seed":seed,
                          "passed":False,"tokens":0,"seconds":0,"diff_bytes":0,"cost_usd":0,"fake":False,"error":""}
                     try:
                         if restore(task["id"]) is not True:
                             raise ValueError("checkpoint restore unconfirmed")
+                        execution_started=time.monotonic()
                         attempt=execute(contestant,task,seed)
+                        execution_seconds=time.monotonic()-execution_started
                         if attempt.get("fake") is not False:
                             row["fake"]=True
                             raise ValueError("fake result rejected")
                         if type(attempt["tokens"]) is not int or not 0 < attempt["tokens"] <= contestant["token_cap"]:
                             raise ValueError("invalid token accounting")
                         grade=grader.grade(Path(attempt["candidate"]))
-                        if time.monotonic()-started>contestant["timeout"]:
+                        if execution_seconds>contestant["timeout"]:
                             raise ValueError("attempt exceeded timeout")
                         row.update(passed=grade["passed"],tokens=attempt["tokens"],cost_usd=attempt["cost_usd"],diff_bytes=grade["diff_bytes"])
                     except Exception as error:
                         row["error"]=type(error).__name__
-                    row["seconds"]=time.monotonic()-started
+                    row["seconds"]=execution_seconds
                     writer.writerow(row); stream.flush()
                     ledger.log("benchmark_run",**row)
     return aggregate(list(csv.DictReader(results.open(encoding="utf-8"))))

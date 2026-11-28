@@ -76,7 +76,7 @@ def mate(a, b, model, children: Path, ledger, limits, *, seed=0, token_cap=8000,
     mutation = random.Random(seed).choice(MUTATIONS)
     memories = list(dict.fromkeys(a.memory.splitlines() + b.memory.splitlines()))[-40:]
     child = Genome(data["prompt"] + "\n" + mutation, list(tools.values()), "\n".join(memories), {
-        "id": "child-" + uuid.uuid4().hex[:12], "name": "Broodling", "parents": [a.meta["id"], b.meta["id"]],
+        "id": "brood-child-" + uuid.uuid4().hex[:12], "name": "Broodling", "parents": [a.meta["id"], b.meta["id"]],
         "generation": max(a.meta["generation"], b.meta["generation"]) + 1,
         "born_at": datetime.now(timezone.utc).isoformat(), "sprite_url": "", "birth_score": None, "mutation": mutation})
     validate(child)

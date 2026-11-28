@@ -4,14 +4,18 @@
     {
       "task_id": "optional-value",
       "kind": "A",
-      "error": "ValueError",
-      "reference_passed": false
+      "target_red": true,
+      "reference_passed": true,
+      "reason": "pass",
+      "previously_passing_tests": 1262
     },
     {
       "task_id": "environment-flags",
       "kind": "B",
-      "error": "ValueError",
-      "reference_passed": false
+      "target_red": true,
+      "reference_passed": true,
+      "reason": "pass",
+      "previously_passing_tests": 755
     },
     {
       "task_id": "default-map-tuples",

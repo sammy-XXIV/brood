@@ -258,17 +258,20 @@
   .ctrl-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
   .ctrl-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
   .c-btn {
-    padding: 11px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: center;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: #fafafa;
-    transition: all .15s;
+    padding: 11px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; text-align: center;
+    border: 1px solid rgba(255,255,255,0.10); background: rgba(255,255,255,0.03); color: #e4e4e7;
+    transition: all .15s ease;
   }
-  .c-btn:hover:not(:disabled) { border-color: var(--indigo); background: rgba(129,140,248,0.14); transform: translateY(-1px); }
-  .c-btn.primary { background: #fff; color: #050508; border-color: #fff; }
-  .c-btn.primary:hover:not(:disabled) { background: #e4e4e7; color: #050508; }
-  .c-btn.emerald { border-color: rgba(52,211,153,0.45); color: var(--emerald); background: rgba(52,211,153,0.08); }
-  .c-btn.rose { border-color: rgba(251,113,133,0.45); color: var(--rose); background: rgba(251,113,133,0.08); }
-  .c-btn.cyan { border-color: rgba(34,211,238,0.45); color: var(--cyan); background: rgba(34,211,238,0.08); }
-  .c-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .c-btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); background: rgba(255,255,255,0.08); color: #fff; transform: translateY(-1px); }
+  .c-btn.primary { background: #fafafa; color: #09090b; border-color: #fafafa; font-weight: 600; }
+  .c-btn.primary:hover:not(:disabled) { background: #e4e4e7; border-color: #e4e4e7; color: #09090b; }
+  .c-btn.emerald { border-color: rgba(255,255,255,0.14); color: #f4f4f5; background: rgba(255,255,255,0.05); }
+  .c-btn.emerald:hover:not(:disabled) { border-color: rgba(52,211,153,0.55); background: rgba(52,211,153,0.08); color: #fff; }
+  .c-btn.rose { border-color: rgba(255,255,255,0.10); color: #a1a1aa; background: rgba(255,255,255,0.025); }
+  .c-btn.rose:hover:not(:disabled) { border-color: rgba(251,113,133,0.55); background: rgba(251,113,133,0.08); color: #fecdd3; }
+  .c-btn.cyan { border-color: rgba(255,255,255,0.14); color: #f4f4f5; background: rgba(255,255,255,0.05); }
+  .c-btn.cyan:hover:not(:disabled) { border-color: rgba(255,255,255,0.32); background: rgba(255,255,255,0.09); color: #fff; }
+  .c-btn:disabled { opacity: 0.28; cursor: not-allowed; }
 
   /* Tracing-Beam Console */
   .beam-log {
@@ -451,9 +454,9 @@
               <div>
                 <div class="ctrl-label">Step 3 — Security &amp; Safety Invariants</div>
                 <div class="ctrl-row cols-4">
-                  <button class="c-btn rose" id="btn-attack">⚡ Visitor 403</button>
-                  <button class="c-btn rose" id="btn-cap">💸 $5 Cap</button>
-                  <button class="c-btn rose" id="btn-kill">🛑 Global KILL</button>
+                  <button class="c-btn rose" id="btn-attack">Visitor Attack (403)</button>
+                  <button class="c-btn rose" id="btn-cap">Exceed $5 Cap</button>
+                  <button class="c-btn rose" id="btn-kill">Global KILL</button>
                   <button class="c-btn" id="btn-reset">↺ Reset</button>
                 </div>
               </div>

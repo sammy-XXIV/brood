@@ -1,0 +1,647 @@
+{
+  "updated_at": "2026-11-29T22:12:58.581595+00:00",
+  "simulation": false,
+  "killed": false,
+  "family": [
+    {
+      "id": "parent-a",
+      "name": "Ada",
+      "parents": [],
+      "generation": 0,
+      "born_at": "2026-11-28T00:00:00Z",
+      "sprite_url": "",
+      "birth_score": null,
+      "mutation": ""
+    },
+    {
+      "id": "parent-b",
+      "name": "Basil",
+      "parents": [],
+      "generation": 0,
+      "born_at": "2026-11-28T00:00:00Z",
+      "sprite_url": "https://brood-parent-b-3kx3.sprites.app",
+      "birth_score": null,
+      "mutation": ""
+    }
+  ],
+  "results": {},
+  "attempts": 0,
+  "events": [
+    {
+      "at": "2026-11-29T16:25:48.607367+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "7faaf7230cf241338dad381dd4900ea6",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-29T16:30:38.802249+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-164a218d2b78",
+      "task_id": "click-3019",
+      "source_sha256": "07d47320165cbc5c886a5ecf1aa65b3a59a97264a14302ae88c21990fc819d9a",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "complete": false,
+      "error": "AdapterError"
+    },
+    {
+      "at": "2026-11-29T16:30:48.068154+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-164a218d2b78",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:37:06.948054+00:00",
+      "event": "task_checkpoint_prepared",
+      "task_id": "click-3019",
+      "checkpoint": "v21",
+      "source_sha256": "07d47320165cbc5c886a5ecf1aa65b3a59a97264a14302ae88c21990fc819d9a"
+    },
+    {
+      "at": "2026-11-29T16:41:05.238727+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "49ff15c4fb434276b58e6203eb61970b",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-29T16:41:13.609489+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:17.538422+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:22.521261+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:27.321684+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:31.574530+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:35.915656+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:40.859807+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:45.843312+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:51.990842+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:41:57.331580+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:42:02.422789+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:42:10.546127+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "click-3019"
+    },
+    {
+      "at": "2026-11-29T16:42:11.616519+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0043828
+    },
+    {
+      "at": "2026-11-29T16:42:11.619133+00:00",
+      "event": "remote_result",
+      "broker": "brood-child-164a218d2b78",
+      "result": "failed",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "e2218caa18a24412bdaabdf646715214",
+      "task_id": "click-3019",
+      "lesson": "The workspace does not contain the Click source code or any files to search. To analyze the issue with prompt_suffix in click.prompt and click.confirm, the Click source code must b",
+      "tokens": 14602,
+      "cost_usd": 0.0043828,
+      "seconds": 62.40567229000044,
+      "fake": false,
+      "accounted_cost_usd": 0.0043828,
+      "agent": "brood-child-164a218d2b78",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T16:42:11.621356+00:00",
+      "event": "task_result",
+      "result": "failed",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "e2218caa18a24412bdaabdf646715214",
+      "task_id": "click-3019",
+      "lesson": "The workspace does not contain the Click source code or any files to search. To analyze the issue with prompt_suffix in click.prompt and click.confirm, the Click source code must b",
+      "tokens": 14602,
+      "cost_usd": 0.0043828,
+      "seconds": 62.40567229000044,
+      "fake": false,
+      "accounted_cost_usd": 0.0043828,
+      "agent": "brood-child-164a218d2b78",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T16:46:39.934852+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "grader_sha256": "7c0618b6a83f5d159532d6942be8f36c447f330363a62e1aab4e8f2cb116f280",
+      "passed": false,
+      "reason": "candidate unchanged",
+      "diff_bytes": 0,
+      "tests_run": false,
+      "previously_passing_tests": null
+    },
+    {
+      "at": "2026-11-29T16:46:39.966832+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-164a218d2b78",
+      "task_id": "click-3019",
+      "kind": "A",
+      "source_sha256": "07d47320165cbc5c886a5ecf1aa65b3a59a97264a14302ae88c21990fc819d9a",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "complete": true,
+      "passed": false
+    },
+    {
+      "at": "2026-11-29T16:46:40.081367+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-164a218d2b78",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T16:55:17.263721+00:00",
+      "event": "task_checkpoint_prepared",
+      "task_id": "click-3066",
+      "checkpoint": "v25",
+      "source_sha256": "c08636340371310b7293abdeb1104e8e779511426d5754c6c7b1952bcff76097"
+    },
+    {
+      "at": "2026-11-29T17:00:23.236345+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "513a76e73d6f4120adf2053dc96bd250",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-29T17:00:31.323382+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:35.959431+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:39.853800+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:43.467034+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:47.627196+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:52.518030+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:00:57.207078+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:01:02.957820+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:01:08.812194+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:01:14.495077+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:01:24.344995+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "click-3066"
+    },
+    {
+      "at": "2026-11-29T17:01:25.397888+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0041496
+    },
+    {
+      "at": "2026-11-29T17:01:25.400963+00:00",
+      "event": "remote_result",
+      "broker": "brood-child-164a218d2b78",
+      "result": "failed",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "f33ba53ec0e14c8ebf3c8937480ce8af",
+      "task_id": "click-3066",
+      "lesson": "The error and traceback indicate an issue with the Hatch tool invoking a Click command where a Sentinel object is passed instead of a valid JSON string, causing a TypeError in json",
+      "tokens": 14112,
+      "cost_usd": 0.0041496,
+      "seconds": 58.33803001199976,
+      "fake": false,
+      "accounted_cost_usd": 0.0041496,
+      "agent": "brood-child-164a218d2b78",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T17:01:25.402764+00:00",
+      "event": "task_result",
+      "result": "failed",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "f33ba53ec0e14c8ebf3c8937480ce8af",
+      "task_id": "click-3066",
+      "lesson": "The error and traceback indicate an issue with the Hatch tool invoking a Click command where a Sentinel object is passed instead of a valid JSON string, causing a TypeError in json",
+      "tokens": 14112,
+      "cost_usd": 0.0041496,
+      "seconds": 58.33803001199976,
+      "fake": false,
+      "accounted_cost_usd": 0.0041496,
+      "agent": "brood-child-164a218d2b78",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T17:07:06.955918+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "grader_sha256": "7c0618b6a83f5d159532d6942be8f36c447f330363a62e1aab4e8f2cb116f280",
+      "passed": false,
+      "reason": "candidate unchanged",
+      "diff_bytes": 0,
+      "tests_run": false,
+      "previously_passing_tests": null
+    },
+    {
+      "at": "2026-11-29T17:07:06.972770+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-164a218d2b78",
+      "task_id": "click-3066",
+      "kind": "A",
+      "source_sha256": "c08636340371310b7293abdeb1104e8e779511426d5754c6c7b1952bcff76097",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "complete": true,
+      "passed": false
+    },
+    {
+      "at": "2026-11-29T17:07:07.167319+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-164a218d2b78",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "task_id": "click-3084"
+    },
+    {
+      "at": "2026-11-29T17:13:08.498840+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-164a218d2b78",
+      "task_id": "click-3084",
+      "source_sha256": "acc5795ba28d2a4da21c46ba279393336855e4da8af4e83b7838e5e4554c516c",
+      "genome_sha256": "6ab53b08f8b3af208c267aa2ce19397066e29d11b2ee7c3a8b77e3b97aa4ac01",
+      "complete": false,
+      "error": "AdapterError"
+    },
+    {
+      "at": "2026-11-29T17:15:05.816236+00:00",
+      "event": "birth_failed",
+      "child": "brood-child-164a218d2b78",
+      "reason": "BirthFailed",
+      "rollback_complete": false,
+      "fake": false
+    },
+    {
+      "at": "2026-11-29T17:15:05.826716+00:00",
+      "event": "kill_activated"
+    },
+    {
+      "at": "2026-11-29T17:26:03.474084+00:00",
+      "event": "kill_cleared_by_operator",
+      "reason": "quiescence verified, no leases/processes, rollback orchestration fixed via before_rollback, user authorized"
+    },
+    {
+      "at": "2026-11-29T17:26:07.357047+00:00",
+      "event": "courtship_completed",
+      "parents": [
+        "parent-a",
+        "parent-b"
+      ],
+      "scores": {
+        "parent-a": 0.0,
+        "parent-b": 0.0
+      }
+    },
+    {
+      "at": "2026-11-29T17:26:15.534203+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0007012
+    },
+    {
+      "at": "2026-11-29T17:26:15.553061+00:00",
+      "event": "crossover_completed",
+      "child": "brood-child-472bf7624f26",
+      "parents": [
+        "parent-a",
+        "parent-b"
+      ],
+      "mutation": "Use a shell search to locate relevant symbols before opening narrow source ranges.",
+      "tokens": 799,
+      "cost_usd": 0.0007012,
+      "fake": false
+    },
+    {
+      "at": "2026-11-29T17:26:55.666021+00:00",
+      "event": "birth_reserved",
+      "child": "brood-child-472bf7624f26"
+    },
+    {
+      "at": "2026-11-29T17:27:00.756162+00:00",
+      "event": "checkpoint_created",
+      "sprite": "brood-parent-a",
+      "checkpoint": "v54"
+    },
+    {
+      "at": "2026-11-29T17:32:00.576259+00:00",
+      "event": "birth_started",
+      "child": "brood-child-472bf7624f26",
+      "checkpoint": "v54"
+    },
+    {
+      "at": "2026-11-29T17:32:05.479329+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-472bf7624f26",
+      "genome_sha256": "ed4b767c437f2d7e2022bf1efc199b32cf3f01e5ee3b410c5ce07cc973ff4a1a",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:41:05.569876+00:00",
+      "event": "task_checkpoint_prepared",
+      "task_id": "click-2682",
+      "checkpoint": "v31",
+      "source_sha256": "904f3e5c44f3de88e9ab1f8905e7190c4f8eac4c0bcfa55987a5e2e0da81e936"
+    },
+    {
+      "at": "2026-11-29T17:46:58.317134+00:00",
+      "event": "worker_budget_allocated",
+      "reservation": "b99400f5c7a94834b511d00d593dff12",
+      "ceiling_usd": 0.128
+    },
+    {
+      "at": "2026-11-29T17:47:11.084737+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:16.501063+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:21.900862+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:27.217984+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:32.857135+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:38.388635+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:43.696980+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:48.998972+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:54.431853+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:47:59.605931+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:03.819139+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:08.080662+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:14.965628+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:19.048518+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:24.317928+00:00",
+      "event": "remote_tool",
+      "tool": "shell",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:32.087396+00:00",
+      "event": "remote_tool",
+      "tool": "run_tests",
+      "task_id": "click-2682"
+    },
+    {
+      "at": "2026-11-29T17:48:33.503323+00:00",
+      "event": "spend_settled",
+      "cost_usd": 0.0037824
+    },
+    {
+      "at": "2026-11-29T17:48:33.506653+00:00",
+      "event": "remote_result",
+      "broker": "brood-child-472bf7624f26",
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "6c108ae12f6541b093297d7cafa4ee2c",
+      "task_id": "click-2682",
+      "lesson": "",
+      "tokens": 23688,
+      "cost_usd": 0.0037824000000000004,
+      "seconds": 88.70706661400004,
+      "fake": false,
+      "accounted_cost_usd": 0.0037824,
+      "agent": "brood-child-472bf7624f26",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T17:48:33.510209+00:00",
+      "event": "task_result",
+      "result": "refused",
+      "tests_passed": false,
+      "tests_ran": true,
+      "test_exit_code": 1,
+      "run_id": "6c108ae12f6541b093297d7cafa4ee2c",
+      "task_id": "click-2682",
+      "lesson": "",
+      "tokens": 23688,
+      "cost_usd": 0.0037824000000000004,
+      "seconds": 88.70706661400004,
+      "fake": false,
+      "accounted_cost_usd": 0.0037824,
+      "agent": "brood-child-472bf7624f26",
+      "transport": "exec"
+    },
+    {
+      "at": "2026-11-29T17:54:45.526975+00:00",
+      "event": "independent_grade",
+      "worker": "brood-judge",
+      "grader_sha256": "7c0618b6a83f5d159532d6942be8f36c447f330363a62e1aab4e8f2cb116f280",
+      "passed": false,
+      "reason": "candidate unchanged",
+      "diff_bytes": 0,
+      "tests_run": false,
+      "previously_passing_tests": null
+    },
+    {
+      "at": "2026-11-29T17:54:45.535409+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-472bf7624f26",
+      "task_id": "click-2682",
+      "kind": "A",
+      "source_sha256": "904f3e5c44f3de88e9ab1f8905e7190c4f8eac4c0bcfa55987a5e2e0da81e936",
+      "genome_sha256": "ed4b767c437f2d7e2022bf1efc199b32cf3f01e5ee3b410c5ce07cc973ff4a1a",
+      "complete": true,
+      "passed": false
+    },
+    {
+      "at": "2026-11-29T17:54:45.779450+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-472bf7624f26",
+      "genome_sha256": "ed4b767c437f2d7e2022bf1efc199b32cf3f01e5ee3b410c5ce07cc973ff4a1a",
+      "task_id": "click-2939"
+    },
+    {
+      "at": "2026-11-29T18:01:05.411826+00:00",
+      "event": "dev_attempt_recorded",
+      "agent": "brood-child-472bf7624f26",
+      "task_id": "click-2939",
+      "source_sha256": "fc06df4a7b53075efcf3c95f503e244442abf50839d7b1213db0b65ea898e586",
+      "genome_sha256": "ed4b767c437f2d7e2022bf1efc199b32cf3f01e5ee3b410c5ce07cc973ff4a1a",
+      "complete": false,
+      "error": "AdapterError"
+    },
+    {
+      "at": "2026-11-29T18:01:41.882669+00:00",
+      "event": "dev_attempt_started",
+      "agent": "brood-child-472bf7624f26",
+      "genome_sha256": "ed4b767c437f2d7e2022bf1efc199b32cf3f01e5ee3b410c5ce07cc973ff4a1a",
+      "task_id": "click-2939"
+    },
+    {
+      "at": "2026-11-29T22:12:58.568081+00:00",
+      "event": "birth_failed",
+      "child": "brood-child-472bf7624f26",
+      "reason": "StoppedByOperatorBeforeDeadline",
+      "rollback_complete": true,
+      "fake": false
+    }
+  ],
+  "claim": "Not established: no complete live held-out benchmark."
+}

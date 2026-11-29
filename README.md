@@ -1,5 +1,7 @@
 # BROOD
 
+> **Interactive Judge Sandbox & Live Evidence Dashboard:** https://sammy-XXIV.github.io/brood/
+
 One personal agent fails a GitHub issue. Two agents exchange summaries and consent to a pairing. A child inherits their prompts and lessons, receives exactly one mutation, passes a birth test, and can then receive the failed task. Tests decide whether its patch earns a PR.
 
 **Current status: live Sprites deployment, real courtship/crossover, real failed-birth rollbacks, 24/24 frozen Click dataset, and 16/16 live dev gates for both Parents verified; Child 16/16 live birth PASS, live GitHub PR, and scored benchmark remain incomplete.** Both Parents use real Sprites connectors, completed all 16/16 live dev gate tasks (`A: 0.0, B: 0.0, Mixed: 0.0`), and produced real children via one-call OpenRouter crossover with one recorded mutation (`evidence/real_crossover.json`). Both a forced fault-injection rollback (`evidence/failed_birth_live.json`) and a real network-interruption rollback verified fail-closed Sprite destruction, genome deletion, and checkpoint restore. All 24 historical `pallets/click` tasks (16 dev + 8 held-out, zero held-out contestant calls) passed reference eligibility checks. Live Child birth PASS was blocked before submission by repeated Fly Sprites overlay Docker-storage restore timeouts and connectivity drops. The claim that inheritance beats both parents and a one-prompt specialist is **not established**.

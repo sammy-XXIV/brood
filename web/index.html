@@ -1,479 +1,569 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>BROOD — Interactive Agent Nursery & Live Evidence</title>
+<title>BROOD — Self-Reproducing Coding Agents on Fly Sprites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #07090f;
-    --bg2: #0d111b;
-    --card: rgba(16, 21, 34, 0.82);
-    --card-solid: #111624;
-    --border: rgba(255, 255, 255, 0.10);
-    --border-strong: rgba(255, 255, 255, 0.20);
-    --text: #f1f5f9;
-    --muted: #94a3b8;
+    --bg: #030306;
+    --surface: #09090d;
+    --surface-2: #0f1017;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.22);
+    --text: #fafafa;
+    --muted: #a1a1aa;
+    --dim: #52525b;
+    --indigo: #818cf8;
+    --cyan: #22d3ee;
     --amber: #fbbf24;
-    --amber-dim: rgba(251, 191, 36, 0.14);
-    --cyan: #38bdf8;
-    --cyan-dim: rgba(56, 189, 248, 0.14);
-    --green: #34d399;
-    --green-dim: rgba(52, 211, 153, 0.14);
-    --red: #f87171;
-    --red-dim: rgba(248, 113, 113, 0.14);
-    --purple: #a78bfa;
+    --emerald: #34d399;
+    --rose: #fb7185;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-    --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg); }
   body {
-    background: radial-gradient(1200px 600px at 15% -10%, rgba(251,191,36,0.09), transparent 60%),
-                radial-gradient(1000px 520px at 85% 0%, rgba(56,189,248,0.08), transparent 60%),
-                var(--bg);
+    background: var(--bg);
     color: var(--text);
     font-family: var(--sans);
     line-height: 1.55;
-    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
-  a { color: var(--amber); text-decoration: none; }
-  a:hover { text-decoration: underline; }
   button { font-family: inherit; cursor: pointer; }
-  .wrap { max-width: 1260px; margin: 0 auto; padding: 0 28px; }
+  a { color: inherit; text-decoration: none; }
 
-  /* Header */
-  header {
-    position: sticky; top: 0; z-index: 40;
-    backdrop-filter: blur(14px);
-    background: rgba(7, 9, 15, 0.78);
-    border-bottom: 1px solid var(--border);
+  /* Aceternity Grid + Radial Mask Background */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 55%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 55%, transparent 100%);
   }
-  .nav {
-    height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 20px; letter-spacing: 2px; color: #fff; }
-  .brand-mark {
-    width: 28px; height: 28px; border-radius: 9px;
-    background: linear-gradient(135deg, var(--amber), var(--cyan));
-    display: grid; place-items: center; color: #07090f; font-weight: 900; font-size: 15px;
-    box-shadow: 0 0 20px rgba(251,191,36,0.35);
-  }
-  .tabs { display: flex; gap: 6px; background: rgba(255,255,255,0.04); padding: 4px; border-radius: 12px; border: 1px solid var(--border); }
-  .tab {
-    border: 0; background: transparent; color: var(--muted); padding: 8px 16px; border-radius: 9px;
-    font-size: 13px; font-weight: 600; transition: all .18s ease;
-  }
-  .tab:hover { color: #fff; }
-  .tab.active { background: rgba(251,191,36,0.16); color: var(--amber); box-shadow: inset 0 0 0 1px rgba(251,191,36,0.38); }
-  .status-pill {
-    display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
-    font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .8px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--green);
-  }
-  .status-pill.killed { color: var(--red); border-color: rgba(248,113,113,0.45); background: var(--red-dim); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
 
-  /* Hero */
-  .hero { padding: 42px 0 26px; display: grid; grid-template-columns: 1.35fr 1fr; gap: 36px; align-items: end; }
-  .eyebrow { font: 600 12px/1 var(--mono); color: var(--amber); letter-spacing: 1.8px; text-transform: uppercase; margin-bottom: 14px; }
-  h1 { font-size: clamp(36px, 4.6vw, 58px); line-height: 1.06; letter-spacing: -1.6px; font-weight: 800; }
-  h1 span { background: linear-gradient(90deg, #fff, var(--amber)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .lede { color: var(--muted); margin-top: 14px; font-size: 16px; max-width: 600px; }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px;
-    font-size: 13px; font-weight: 600; border: 1px solid var(--border-strong); background: rgba(255,255,255,0.05); color: #fff;
-    transition: transform .15s, border-color .15s, background .15s;
+  /* Aceternity Spotlight Cone */
+  .spotlight {
+    position: fixed; top: -220px; left: 50%; transform: translateX(-50%);
+    width: 1400px; height: 760px; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 46% 52% at 50% 24%, rgba(129, 140, 248, 0.22), transparent 72%),
+      radial-gradient(ellipse 32% 40% at 62% 18%, rgba(34, 211, 238, 0.14), transparent 70%);
+    filter: blur(28px);
+    animation: spotPulse 9s ease-in-out infinite alternate;
   }
-  .btn:hover { transform: translateY(-1px); border-color: var(--amber); background: rgba(251,191,36,0.12); text-decoration: none; }
-  .btn-primary { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #07090f; border: 0; font-weight: 700; }
-  .btn-primary:hover { background: linear-gradient(135deg, #fbbf24, #fde68a); color: #07090f; }
-  .btn-danger { border-color: rgba(248,113,113,0.45); color: var(--red); background: var(--red-dim); }
-  .btn-danger:hover { border-color: var(--red); background: rgba(248,113,113,0.24); }
-  .btn-cyan { border-color: rgba(56,189,248,0.45); color: var(--cyan); background: var(--cyan-dim); }
-  .btn-cyan:hover { border-color: var(--cyan); background: rgba(56,189,248,0.22); }
-  .btn-green { border-color: rgba(52,211,153,0.45); color: var(--green); background: var(--green-dim); }
-  .btn-green:hover { border-color: var(--green); background: rgba(52,211,153,0.22); }
-  .btn:disabled { opacity: 0.38; cursor: not-allowed; transform: none; }
+  @keyframes spotPulse {
+    0% { opacity: 0.78; transform: translateX(-50%) scale(1); }
+    100% { opacity: 1; transform: translateX(-48%) scale(1.06); }
+  }
 
-  /* Metrics strip */
-  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0 26px; }
-  .metric {
-    background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px;
+  /* Aceternity Shooting Meteors */
+  .meteors { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .meteor {
+    position: absolute; top: -20px; width: 2px; height: 2px; border-radius: 999px;
+    background: #fff; box-shadow: 0 0 8px 1px rgba(129, 140, 248, 0.8);
+    transform: rotate(215deg);
+    animation: meteorFall linear infinite;
   }
-  .metric .v { font-size: 30px; font-weight: 800; letter-spacing: -1px; }
-  .metric .k { font-size: 13px; font-weight: 600; margin-top: 4px; color: #e2e8f0; }
-  .metric .s { font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
+  .meteor::before {
+    content: ""; position: absolute; top: 50%; transform: translateY(-50%);
+    width: 72px; height: 1px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.85), rgba(129,140,248,0.3), transparent);
+  }
+  @keyframes meteorFall {
+    0% { transform: rotate(215deg) translateX(0); opacity: 0; }
+    10% { opacity: 0.9; }
+    70% { opacity: 0.5; }
+    100% { transform: rotate(215deg) translateX(-720px); opacity: 0; }
+  }
 
-  .notice {
-    border: 1px solid var(--border); background: rgba(16, 21, 34, 0.72); border-radius: 12px;
-    padding: 12px 16px; font: 12px/1.6 var(--mono); color: #cbd5e1; margin-bottom: 26px;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  .wrap { position: relative; z-index: 2; max-width: 1220px; margin: 0 auto; padding: 0 24px; }
+
+  /* Floating Aceternity Navbar */
+  .nav-shell {
+    position: sticky; top: 16px; z-index: 50; margin: 16px auto 0; max-width: 1172px;
+    padding: 0 24px;
   }
-  .notice.sim { border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.08); color: #fde68a; }
+  .navbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    height: 60px; padding: 0 18px; border-radius: 999px;
+    background: rgba(9, 9, 13, 0.72);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: 0.18em; }
+  .logo-orb {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: conic-gradient(from 140deg, var(--indigo), var(--cyan), var(--amber), var(--indigo));
+    display: grid; place-items: center; padding: 2px;
+  }
+  .logo-orb span {
+    width: 100%; height: 100%; border-radius: 50%; background: #050508;
+    display: grid; place-items: center; font: 800 11px var(--sans); color: #fff;
+  }
+  .pill-nav { display: flex; gap: 4px; }
+  .pill-nav button {
+    border: 0; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; transition: all .18s;
+  }
+  .pill-nav button:hover { color: #fff; }
+  .pill-nav button.active {
+    background: rgba(255,255,255,0.10); color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);
+  }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .kill-badge {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px;
+    font: 500 11px var(--mono); color: var(--emerald);
+    background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.28);
+  }
+  .kill-badge.killed { color: var(--rose); background: rgba(251,113,133,0.10); border-color: rgba(251,113,133,0.38); }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+
+  /* Hero Section */
+  .hero { text-align: center; padding: 84px 0 56px; max-width: 880px; margin: 0 auto; }
+  .aceternity-pill {
+    display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 999px;
+    font: 500 12px var(--mono); color: #e4e4e7;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+    margin-bottom: 26px;
+  }
+  .aceternity-pill .spark { color: var(--cyan); }
+  .hero h1 {
+    font-size: clamp(44px, 6.2vw, 76px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #ffffff 30%, #71717a 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--indigo), var(--cyan), var(--amber));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    margin: 22px auto 0; max-width: 640px; font-size: 17px; color: var(--muted); line-height: 1.65;
+  }
+  .hero-cta { display: flex; justify-content: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+
+  /* Aceternity Shimmer Button */
+  .btn-shimmer {
+    position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #fff;
+    background: linear-gradient(110deg, #09090d 45%, #1e2235 55%, #09090d);
+    background-size: 200% 100%;
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    box-shadow: 0 0 28px rgba(129, 140, 248, 0.22);
+    animation: shimmer 3.2s linear infinite;
+    transition: transform .15s, border-color .15s;
+  }
+  .btn-shimmer:hover { transform: translateY(-1px); border-color: var(--cyan); }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
+    font-size: 14px; font-weight: 500; color: #e4e4e7;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    transition: all .15s;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.07); border-color: var(--border-hover); color: #fff; }
+
+  /* Spotlight Bento Cards (Mouse-tracking glow) */
+  .bento-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 36px; }
+  .spot-card {
+    position: relative; border-radius: 18px; padding: 22px;
+    background: linear-gradient(180deg, rgba(18,19,28,0.82), rgba(9,9,13,0.92));
+    border: 1px solid var(--border); overflow: hidden;
+    transition: border-color .2s;
+  }
+  .spot-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(129,140,248,0.16), transparent 65%);
+    transition: opacity .25s;
+  }
+  .spot-card:hover { border-color: var(--border-hover); }
+  .spot-card:hover::before { opacity: 1; }
+  .stat-val { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+  .stat-lbl { font-size: 13px; font-weight: 600; color: #e4e4e7; margin-top: 6px; }
+  .stat-sub { font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
 
   /* Views */
   .view { display: none; }
-  .view.active { display: block; animation: fadeIn .24s ease; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .view.active { display: block; animation: viewIn .28s cubic-bezier(.16,1,.3,1); }
+  @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Cards & Grids */
-  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-bottom: 28px; }
-  .panel {
-    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+  /* Moving Border Container for Sandbox */
+  .moving-border-wrap {
+    position: relative; border-radius: 22px; padding: 1px; margin-bottom: 32px;
+    background: linear-gradient(135deg, rgba(129,140,248,0.45), rgba(34,211,238,0.22), rgba(251,191,36,0.25), rgba(255,255,255,0.08));
   }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-  .panel-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
-  .badge {
-    font: 600 11px/1 var(--mono); padding: 5px 10px; border-radius: 999px;
-    border: 1px solid var(--border); color: var(--muted); text-transform: uppercase;
+  .moving-border-inner {
+    background: rgba(8, 9, 14, 0.94); border-radius: 21px; padding: 28px;
   }
-  .badge.amber { color: var(--amber); border-color: rgba(251,191,36,0.4); background: var(--amber-dim); }
-  .badge.cyan { color: var(--cyan); border-color: rgba(56,189,248,0.4); background: var(--cyan-dim); }
-  .badge.green { color: var(--green); border-color: rgba(52,211,153,0.4); background: var(--green-dim); }
-  .badge.red { color: var(--red); border-color: rgba(248,113,113,0.4); background: var(--red-dim); }
 
-  /* Interactive Sandbox */
-  .sim-stage {
-    background: #080b13; border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px;
+  .split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .sec-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .tag {
+    font: 500 11px var(--mono); padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted); background: rgba(255,255,255,0.03);
   }
-  .sim-nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
-  .sim-node {
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-    transition: all .22s ease;
+  .tag.cyan { color: var(--cyan); border-color: rgba(34,211,238,0.35); background: rgba(34,211,238,0.08); }
+  .tag.amber { color: var(--amber); border-color: rgba(251,191,36,0.35); background: rgba(251,191,36,0.08); }
+  .tag.emerald { color: var(--emerald); border-color: rgba(52,211,153,0.35); background: rgba(52,211,153,0.08); }
+  .tag.rose { color: var(--rose); border-color: rgba(251,113,133,0.35); background: rgba(251,113,133,0.08); }
+
+  /* Interactive Topology Canvas */
+  .topo-stage {
+    position: relative; background: #050509; border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; margin-bottom: 18px; overflow: hidden;
   }
-  .sim-node.lit-amber { border-color: var(--amber); background: rgba(251,191,36,0.10); box-shadow: 0 0 24px rgba(251,191,36,0.14); }
-  .sim-node.lit-cyan { border-color: var(--cyan); background: rgba(56,189,248,0.10); box-shadow: 0 0 24px rgba(56,189,248,0.14); }
-  .sim-node.lit-green { border-color: var(--green); background: rgba(52,211,153,0.12); box-shadow: 0 0 24px rgba(52,211,153,0.16); }
-  .sim-node.lit-red { border-color: var(--red); background: rgba(248,113,113,0.14); box-shadow: 0 0 24px rgba(248,113,113,0.18); }
-  .sim-node .title { font-weight: 700; font-size: 14px; }
-  .sim-node .sub { font: 11px var(--mono); color: var(--muted); margin-top: 3px; }
-  .sim-node .state { font: 600 11px var(--mono); margin-top: 10px; color: #e2e8f0; }
-
-  .gate-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 14px; }
-  .gate-cell {
-    height: 30px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.03);
-    display: grid; place-items: center; font: 600 10px var(--mono); color: var(--muted); transition: all .18s;
+  .topo-nodes { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .t-node {
+    background: rgba(15, 16, 23, 0.9); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    transition: all .25s cubic-bezier(.16,1,.3,1);
   }
-  .gate-cell.pass { background: var(--green-dim); border-color: rgba(52,211,153,0.55); color: var(--green); }
-  .gate-cell.fail { background: var(--red-dim); border-color: rgba(248,113,113,0.65); color: var(--red); }
+  .t-node.lit-amber { border-color: var(--amber); box-shadow: 0 0 28px rgba(251,191,36,0.16); background: rgba(251,191,36,0.06); }
+  .t-node.lit-cyan { border-color: var(--cyan); box-shadow: 0 0 28px rgba(34,211,238,0.16); background: rgba(34,211,238,0.06); }
+  .t-node.lit-emerald { border-color: var(--emerald); box-shadow: 0 0 28px rgba(52,211,153,0.18); background: rgba(52,211,153,0.07); }
+  .t-node.lit-rose { border-color: var(--rose); box-shadow: 0 0 28px rgba(251,113,133,0.20); background: rgba(251,113,133,0.08); }
+  .t-node .t-id { font: 500 11px var(--mono); color: var(--muted); }
+  .t-node .t-title { font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .t-node .t-status { font: 500 11px var(--mono); margin-top: 10px; color: #e4e4e7; }
 
-  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sim-log {
-    background: #06080e; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
-    font: 12px/1.65 var(--mono); max-height: 410px; overflow-y: auto;
+  .gate-bar { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 10px; font: 500 11px var(--mono); color: var(--muted); }
+  .gate-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .g-cell {
+    height: 32px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.02);
+    display: grid; place-items: center; font: 600 10px var(--mono); color: var(--dim); transition: all .18s;
   }
-  .sim-log .entry { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-  .sim-log .entry:last-child { border-bottom: 0; }
-  .sim-log .ts { color: #64748b; margin-right: 8px; }
-  .c-amber { color: var(--amber); } .c-cyan { color: var(--cyan); } .c-green { color: var(--green); } .c-red { color: var(--red); }
+  .g-cell.pass { background: rgba(52,211,153,0.14); border-color: rgba(52,211,153,0.5); color: var(--emerald); box-shadow: 0 0 12px rgba(52,211,153,0.2); }
+  .g-cell.fail { background: rgba(251,113,133,0.16); border-color: rgba(251,113,133,0.65); color: var(--rose); box-shadow: 0 0 14px rgba(251,113,133,0.25); }
 
-  /* Family Tree & Ledger */
-  .family-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
-  .agent-card {
-    flex: 1; min-width: 190px; text-align: left;
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
-    color: var(--text); transition: all .16s;
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .c-btn {
+    padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: #fafafa;
+    transition: all .15s;
   }
-  .agent-card:hover { border-color: var(--amber); transform: translateY(-2px); }
-  .agent-card.selected { border-color: var(--amber); background: rgba(251,191,36,0.08); }
-  .agent-card .id { font: 11px var(--mono); color: var(--cyan); }
-  .agent-card .name { font-size: 18px; font-weight: 700; margin: 4px 0; }
-  .agent-card .meta { font: 11px var(--mono); color: var(--muted); }
+  .c-btn:hover:not(:disabled) { border-color: var(--indigo); background: rgba(129,140,248,0.14); transform: translateY(-1px); }
+  .c-btn.primary { background: #fff; color: #050508; border-color: #fff; }
+  .c-btn.primary:hover:not(:disabled) { background: #e4e4e7; color: #050508; }
+  .c-btn.emerald { border-color: rgba(52,211,153,0.45); color: var(--emerald); background: rgba(52,211,153,0.08); }
+  .c-btn.rose { border-color: rgba(251,113,133,0.45); color: var(--rose); background: rgba(251,113,133,0.08); }
+  .c-btn.cyan { border-color: rgba(34,211,238,0.45); color: var(--cyan); background: rgba(34,211,238,0.08); }
+  .c-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
-  .evidence-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
-  .ev-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-  .ev-item .file { font: 600 12px var(--mono); color: var(--amber); }
-  .ev-item p { font-size: 13px; color: #cbd5e1; margin-top: 6px; }
+  /* Tracing-Beam Console */
+  .beam-log {
+    position: relative; background: #050509; border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 16px 16px 26px; max-height: 410px; overflow-y: auto; font: 12px/1.65 var(--mono);
+  }
+  .beam-log::before {
+    content: ""; position: absolute; left: 12px; top: 16px; bottom: 16px; width: 2px;
+    background: linear-gradient(180deg, var(--cyan), var(--indigo), rgba(255,255,255,0.06));
+  }
+  .log-row { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .log-row:last-child { border-bottom: 0; }
+  .log-ts { color: var(--dim); margin-right: 8px; }
 
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  /* Live Evidence Tab */
+  .family-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .f-card {
+    text-align: left; background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; color: var(--text); transition: all .18s;
+  }
+  .f-card:hover, .f-card.selected { border-color: var(--indigo); background: rgba(129,140,248,0.08); }
+  .ev-bento { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+  .ev-card { background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 14px; padding: 15px; }
+  .ev-card code { font: 600 12px var(--mono); color: var(--cyan); }
+  .ev-card p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
   .chip {
     border: 1px solid var(--border); background: transparent; color: var(--muted);
-    padding: 5px 11px; border-radius: 999px; font: 600 11px var(--mono);
+    padding: 5px 12px; border-radius: 999px; font: 500 11px var(--mono);
   }
-  .chip.active { color: var(--cyan); border-color: rgba(56,189,248,0.5); background: var(--cyan-dim); }
-  .ledger-list { list-style: none; max-height: 440px; overflow-y: auto; }
-  .ledger-list li {
-    padding: 10px 12px; border-left: 2px solid var(--border); margin-bottom: 8px;
-    background: rgba(255,255,255,0.02); border-radius: 0 10px 10px 0; font-size: 13px;
-  }
-  .ledger-list li.ok { border-left-color: var(--green); }
-  .ledger-list li.warn { border-left-color: var(--amber); }
-  .ledger-list li.err { border-left-color: var(--red); }
-  .ledger-list .ev-name { font: 600 12px var(--mono); }
-  .ledger-list .ev-meta { font: 11px var(--mono); color: var(--muted); margin-top: 3px; word-break: break-all; }
+  .chip.active { color: #fff; background: rgba(129,140,248,0.2); border-color: rgba(129,140,248,0.55); }
 
-  /* Table */
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-  th, td { padding: 12px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th, td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
   thead th { font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; }
-  td { font: 12px var(--mono); }
+  td { font: 12px var(--mono); color: var(--muted); }
 
-  /* Corpus Grid */
-  .corpus-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
-  .task-box {
-    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+  /* Corpus */
+  .corpus-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+  .t-card {
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    transition: border-color .15s;
   }
-  .task-box .tid { font: 700 13px var(--mono); color: #fff; }
-  .task-box .tkind { font: 600 11px var(--mono); margin-top: 4px; }
-  .task-box .tstat { font: 11px var(--mono); color: var(--green); margin-top: 6px; }
+  .t-card:hover { border-color: rgba(34,211,238,0.45); }
 
   footer {
-    border-top: 1px solid var(--border); margin-top: 34px; padding: 22px 0 36px;
+    border-top: 1px solid var(--border); margin-top: 48px; padding: 26px 0 42px;
     display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-    font: 12px var(--mono); color: var(--muted);
+    font: 12px var(--mono); color: var(--dim);
   }
   @media (max-width: 960px) {
-    .hero, .grid-2 { grid-template-columns: 1fr; }
-    .metrics { grid-template-columns: repeat(2, 1fr); }
-    .sim-nodes { grid-template-columns: 1fr; }
-    .corpus-grid { grid-template-columns: repeat(2, 1fr); }
-    .evidence-grid { grid-template-columns: 1fr; }
+    .bento-4, .corpus-grid { grid-template-columns: repeat(2, 1fr); }
+    .split, .topo-nodes, .family-grid, .ev-bento { grid-template-columns: 1fr; }
+    .pill-nav { display: none; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap nav">
-    <div class="brand"><span class="brand-mark">B</span>BROOD</div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="sandbox" role="tab">Interactive Sandbox</button>
-      <button class="tab" data-tab="live" role="tab">Live Sprites Evidence</button>
-      <button class="tab" data-tab="corpus" role="tab">24-Task Click Corpus</button>
-    </nav>
-    <div style="display:flex;align-items:center;gap:10px">
-      <span class="status-pill" id="kill-pill"><span class="dot"></span><span id="kill-text">Kill Switch Clear</span></span>
-      <a class="btn" href="https://github.com/sammy-XXIV/brood" target="_blank" rel="noopener">GitHub ↗</a>
+<div class="bg-grid"></div>
+<div class="spotlight"></div>
+<div class="meteors" id="meteors"></div>
+
+<div class="nav-shell">
+  <nav class="navbar">
+    <a class="logo" href="#"><span class="logo-orb"><span>B</span></span>BROOD</a>
+    <div class="pill-nav" role="tablist">
+      <button class="active" data-tab="sandbox">Interactive Sandbox</button>
+      <button data-tab="live">Live Sprites Evidence</button>
+      <button data-tab="corpus">24-Task Corpus</button>
     </div>
-  </div>
-</header>
+    <div class="nav-right">
+      <span class="kill-badge" id="kill-badge"><span class="pulse-dot"></span><span id="kill-label">KILL CLEAR</span></span>
+      <a class="btn-ghost" style="padding:7px 14px;font-size:12px;border-radius:999px;" href="https://github.com/sammy-XXIV/brood" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </nav>
+</div>
 
 <main class="wrap">
   <section class="hero">
-    <div>
-      <div class="eyebrow">Fly Sprites · OpenRouter · GitHub Connectors</div>
-      <h1>Experience, <span>inherited.</span><br>Fail closed.</h1>
-      <p class="lede">
-        BROOD is a credential-free, self-reproducing coding agent family. Two agents exchange summary-only consent,
-        create a child with one recorded mutation, and enforce a 16-task birth gate on isolated Sprites — if a child fails, it dies.
-      </p>
-      <div class="hero-actions">
-        <button class="btn btn-primary" id="hero-try">▶ Launch Interactive Sandbox</button>
-        <button class="btn" id="hero-live">Inspect Live Fly Evidence</button>
-        <a class="btn" href="https://github.com/sammy-XXIV/brood/blob/master/README.md" target="_blank" rel="noopener">Read Architecture Docs</a>
-      </div>
+    <div class="aceternity-pill">
+      <span class="spark">✦</span>
+      <span>FLY SPRITES · OPENROUTER · GITHUB CONNECTORS · ZERO SECRETS</span>
     </div>
-    <div class="panel">
-      <div class="panel-head">
-        <h2>Honest Experiment Status</h2>
-        <span class="badge amber">Verified Live + Offline</span>
-      </div>
-      <p style="font-size:14px;color:#cbd5e1;margin-bottom:12px;">
-        Real Sprites connectors, HTTPS courtship, one-call OpenRouter crossover, fault-injection &amp; interruption rollbacks,
-        24/24 validated Click tasks, and 16/16 live dev gates for both Parents are verified.
-      </p>
-      <p style="font-size:13px;color:var(--muted);">
-        Live 16/16 Child birth PASS, live GitHub PR, and the 360-run held-out benchmark remain honestly marked incomplete
-        due to Fly Sprites overlay Docker-storage restore timeouts before submission.
-      </p>
+    <h1>Experience, <em>inherited.</em><br>Fail closed.</h1>
+    <p>
+      BROOD is a credential-free, self-reproducing coding agent family. Two agents exchange summary-only consent,
+      crossover with one recorded mutation, and face a 16-task historical birth gate on isolated Sprites — if a child fails, it dies.
+    </p>
+    <div class="hero-cta">
+      <button class="btn-shimmer" id="cta-sandbox">▶ Try Interactive Sandbox</button>
+      <button class="btn-ghost" id="cta-live">Inspect Live Fly Evidence</button>
+      <a class="btn-ghost" href="https://github.com/sammy-XXIV/brood" target="_blank" rel="noopener">View Source on GitHub ↗</a>
     </div>
   </section>
 
-  <section class="metrics">
-    <div class="metric">
-      <div class="v" style="color:var(--green)">157 / 157</div>
-      <div class="k">Unit &amp; Integration Tests</div>
-      <div class="s">limits · birth · delegate · demo</div>
+  <!-- Aceternity Spotlight Bento Strip -->
+  <section class="bento-4">
+    <div class="spot-card">
+      <div class="stat-val" style="color:var(--emerald)">157 / 157</div>
+      <div class="stat-lbl">Local Tests Passing</div>
+      <div class="stat-sub">limits · birth · delegate · demo</div>
     </div>
-    <div class="metric">
-      <div class="v" style="color:var(--cyan)">24 / 24</div>
-      <div class="k">Click Tasks Validated</div>
-      <div class="s">16 dev + 8 held-out (0 leaks)</div>
+    <div class="spot-card">
+      <div class="stat-val" style="color:var(--cyan)">24 / 24</div>
+      <div class="stat-lbl">Click Tasks Validated</div>
+      <div class="stat-sub">16 dev + 8 held-out (0 leaks)</div>
     </div>
-    <div class="metric">
-      <div class="v" style="color:var(--amber)">16 / 16</div>
-      <div class="k">Live Parent Dev Gates</div>
-      <div class="s">Parent A &amp; Parent B complete</div>
+    <div class="spot-card">
+      <div class="stat-val" style="color:var(--amber)">16 / 16</div>
+      <div class="stat-lbl">Live Parent Dev Gates</div>
+      <div class="stat-sub">Parent A &amp; Parent B complete</div>
     </div>
-    <div class="metric">
-      <div class="v" style="color:var(--purple)">0 Findings</div>
-      <div class="k">Secret Pattern Scan</div>
-      <div class="s">$0.88 / $5.00 live spend</div>
+    <div class="spot-card">
+      <div class="stat-val" style="color:var(--indigo)">0 Secrets</div>
+      <div class="stat-lbl">Credential Pattern Scan</div>
+      <div class="stat-sub">$0.88 / $5.00 live cap tracked</div>
     </div>
   </section>
-
-  <div class="notice" id="global-notice">
-    <span id="notice-text">Loading live evidence from data.json…</span>
-    <span id="updated-text" style="color:var(--muted)"></span>
-  </div>
 
   <!-- TAB 1: INTERACTIVE SANDBOX -->
   <section class="view active" id="view-sandbox">
-    <div class="notice sim">
-      <span><strong>INTERACTIVE BROWSER SANDBOX</strong> — Test every BROOD rule, attack refusal, rollback, and kill switch live in your browser (client-side simulation; real Fly Sprites evidence is in the "Live Sprites Evidence" tab).</span>
-      <span class="badge amber">Spend: <span id="sim-spend">$0.00</span> / $5.00</span>
-    </div>
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Interactive Family &amp; Birth Gate</h2>
-          <span class="badge cyan" id="sim-phase">READY</span>
+    <div class="moving-border-wrap">
+      <div class="moving-border-inner">
+        <div class="sec-head">
+          <div>
+            <h2>Interactive BROOD Protocol Sandbox</h2>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px;">Test courtship, visitor attack refusal, one-mutation crossover, 16/16 birth pass/rollback, spend cap &amp; global kill live in-browser.</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="tag amber">Spend: <span id="sim-spend">$0.0000</span> / $5.00</span>
+            <span class="tag cyan" id="sim-phase">READY</span>
+          </div>
         </div>
 
-        <div class="sim-stage">
-          <div class="sim-nodes">
-            <div class="sim-node" id="node-a">
-              <div class="title">Parent A (Ada)</div>
-              <div class="sub">brood-parent-a · Gen 0</div>
-              <div class="state" id="state-a">Idle · Checkpoint v50</div>
+        <div class="split">
+          <div>
+            <div class="topo-stage">
+              <div class="topo-nodes">
+                <div class="t-node" id="node-a">
+                  <div class="t-id">brood-parent-a · GEN 0</div>
+                  <div class="t-title">Parent A (Ada)</div>
+                  <div class="t-status" id="state-a">Idle · Checkpoint v50</div>
+                </div>
+                <div class="t-node" id="node-b">
+                  <div class="t-id">brood-parent-b · GEN 0</div>
+                  <div class="t-title">Parent B (Basil)</div>
+                  <div class="t-status" id="state-b">HTTPS /courtship ready</div>
+                </div>
+                <div class="t-node" id="node-c">
+                  <div class="t-id" id="sub-c">unborn · GEN 1</div>
+                  <div class="t-title">Gen-1 Child</div>
+                  <div class="t-status" id="state-c">Waiting for crossover</div>
+                </div>
+              </div>
+
+              <div class="gate-bar">
+                <span>16-TASK HISTORICAL PALLETS/CLICK BIRTH GATE</span>
+                <span style="color:var(--cyan)" id="gate-counter">0 / 16</span>
+              </div>
+              <div class="gate-grid" id="sim-gate-grid"></div>
             </div>
-            <div class="sim-node" id="node-b">
-              <div class="title">Parent B (Basil)</div>
-              <div class="sub">brood-parent-b · Gen 0</div>
-              <div class="state" id="state-b">HTTPS /courtship listening</div>
-            </div>
-            <div class="sim-node" id="node-c">
-              <div class="title">Gen-1 Child</div>
-              <div class="sub" id="sub-c">Not spawned yet</div>
-              <div class="state" id="state-c">Unborn</div>
+
+            <div class="controls">
+              <button class="c-btn primary" id="btn-step1">1. Parent A Fails Click #3084</button>
+              <button class="c-btn cyan" id="btn-step2" disabled>2. HTTPS Courtship</button>
+              <button class="c-btn rose" id="btn-attack">⚡ Visitor Attack (POST /kill)</button>
+              <button class="c-btn primary" id="btn-step3" disabled>3. Crossover (+1 Mutation)</button>
+              <button class="c-btn emerald" id="btn-pass" disabled>4A. Pass 16/16 → PR</button>
+              <button class="c-btn rose" id="btn-fail" disabled>4B. Fail at 4/16 → Rollback</button>
+              <button class="c-btn rose" id="btn-cap">💸 Exceed $5 Cap</button>
+              <button class="c-btn rose" id="btn-kill">🛑 Global KILL</button>
+              <button class="c-btn" id="btn-reset">↺ Reset</button>
             </div>
           </div>
 
-          <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font:600 11px var(--mono);color:var(--muted);text-transform:uppercase">16-Task Historical Click Birth Gate</span>
-            <span style="font:600 11px var(--mono);color:var(--cyan)" id="gate-counter">0 / 16</span>
+          <div>
+            <div class="sec-head" style="margin-bottom:10px;">
+              <h2 style="font-size:14px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;">Tracing-Beam Controller Ledger</h2>
+              <span class="tag" id="sim-count">0 events</span>
+            </div>
+            <div class="beam-log" id="sim-log"></div>
           </div>
-          <div class="gate-grid" id="sim-gate-grid"></div>
         </div>
-
-        <div class="sim-controls">
-          <button class="btn btn-primary" id="btn-step1">1. Parent A Fails Click #3084</button>
-          <button class="btn btn-cyan" id="btn-step2" disabled>2. HTTPS Courtship</button>
-          <button class="btn btn-danger" id="btn-attack">⚡ Visitor Attack (POST /kill)</button>
-          <button class="btn btn-primary" id="btn-step3" disabled>3. Crossover (+1 Mutation)</button>
-          <button class="btn btn-green" id="btn-pass" disabled>4A. Pass 16/16 → PR</button>
-          <button class="btn btn-danger" id="btn-fail" disabled>4B. Fail at 4/16 → Rollback</button>
-          <button class="btn btn-danger" id="btn-cap">💸 Exceed $5 Cap</button>
-          <button class="btn btn-danger" id="btn-kill">🛑 Global KILL</button>
-          <button class="btn" id="btn-reset">↺ Reset</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Live Controller Ledger (Sandbox)</h2>
-          <span class="badge" id="sim-count">0 events</span>
-        </div>
-        <div class="sim-log" id="sim-log"></div>
       </div>
     </div>
   </section>
 
   <!-- TAB 2: LIVE SPRITES EVIDENCE -->
   <section class="view" id="view-live">
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Live Family Genomes</h2>
-          <span class="badge green">From data.json</span>
+    <div class="split">
+      <div class="spot-card">
+        <div class="sec-head">
+          <h2>Live Fly Sprites Family &amp; Artifacts</h2>
+          <span class="tag emerald" id="live-status-tag">Loading data.json…</span>
         </div>
-        <div class="family-row" id="live-family"></div>
-        <div id="live-genome-detail" style="background:#080b13;border:1px solid var(--border);border-radius:12px;padding:16px;font-size:13px;color:#cbd5e1;"></div>
+        <div class="family-grid" id="live-family"></div>
+        <div id="live-detail" style="background:#050509;border:1px solid var(--border);border-radius:12px;padding:15px;font-size:13px;color:var(--muted);"></div>
 
-        <div class="panel-head" style="margin-top:24px;">
-          <h2>Verified Live Artifacts (Committed)</h2>
-          <span class="badge amber">Real Fly Sprites</span>
-        </div>
-        <div class="evidence-grid">
-          <div class="ev-item">
-            <div class="file">evidence/real_crossover.json</div>
-            <p>One-call OpenRouter crossover (797 tokens, $0.000698) producing 1 recorded mutation after bilateral HTTPS courtship.</p>
+        <div class="ev-bento">
+          <div class="ev-card">
+            <code>evidence/real_crossover.json</code>
+            <p>Real one-call OpenRouter crossover (797 tok, $0.000698) with 1 recorded mutation after HTTPS courtship.</p>
           </div>
-          <div class="ev-item">
-            <div class="file">evidence/failed_birth_live.json</div>
-            <p>Forced evaluator rejection restored damaged checkpoint canary, destroyed rejected Sprite (404), and never activated it.</p>
+          <div class="ev-card">
+            <code>evidence/failed_birth_live.json</code>
+            <p>Forced birth rejection restored damaged checkpoint canary, destroyed Sprite (404), never activated child.</p>
           </div>
-          <div class="ev-item">
-            <div class="file">evidence/child_credential_scan.json</div>
+          <div class="ev-card">
+            <code>evidence/child_credential_scan.json</code>
             <p>Workspace &amp; environment scan inside live Child Sprite returned 0 credential-pattern findings.</p>
           </div>
-          <div class="ev-item">
-            <div class="file">evidence/execution_isolation.json</div>
-            <p>Unlabelled execution Sprites confirmed HTTP 403 on OpenRouter &amp; GitHub connectors + deny-all network policy.</p>
+          <div class="ev-card">
+            <code>evidence/execution_isolation.json</code>
+            <p>Unlabelled workers confirmed HTTP 403 on OpenRouter &amp; GitHub connectors + deny-all egress.</p>
           </div>
         </div>
 
-        <div class="panel-head" style="margin-top:24px;">
-          <h2>Held-Out Benchmark Table (Honest)</h2>
-          <span class="badge">Pre-registered WIN_CONDITION.md</span>
+        <div class="sec-head" style="margin-top:24px;margin-bottom:4px;">
+          <h2>Held-Out Benchmark (Honest Status)</h2>
+          <span class="tag">WIN_CONDITION.md</span>
         </div>
         <table>
           <thead><tr><th>Contestant</th><th>A / Logic</th><th>B / Config</th><th>Mixed</th><th>Overall</th></tr></thead>
-          <tbody id="live-bench-body"></tbody>
+          <tbody id="live-bench"></tbody>
         </table>
       </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Real Fly Sprites Event Ledger</h2>
-          <button class="btn" id="btn-refresh-live" style="padding:6px 12px;font-size:11px;">Refresh</button>
+      <div class="spot-card">
+        <div class="sec-head">
+          <h2>Real Fly Sprites Event Stream</h2>
+          <button class="c-btn" id="btn-refresh" style="padding:5px 11px;">Refresh</button>
         </div>
-        <div class="filters" id="ledger-filters">
+        <div class="chips" id="ledger-filters">
           <button class="chip active" data-filter="all">All</button>
           <button class="chip" data-filter="birth">Birth &amp; Rollback</button>
           <button class="chip" data-filter="grade">Grades</button>
           <button class="chip" data-filter="spend">Spend</button>
           <button class="chip" data-filter="kill">Refusals &amp; Kill</button>
         </div>
-        <ul class="ledger-list" id="live-ledger"></ul>
+        <div class="beam-log" id="live-ledger" style="max-height:540px;"></div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 3: 24-TASK CLICK CORPUS -->
+  <!-- TAB 3: 24-TASK CORPUS -->
   <section class="view" id="view-corpus">
-    <div class="panel" style="margin-bottom:20px;">
-      <div class="panel-head">
+    <div class="spot-card" style="margin-bottom:20px;">
+      <div class="sec-head">
         <h2>16 Dev Tasks — Birth Gate (All Reference-Verified)</h2>
-        <span class="badge cyan">Parent A 16/16 · Parent B 16/16</span>
+        <span class="tag cyan">Parent A 16/16 · Parent B 16/16</span>
       </div>
-      <p style="font-size:13px;color:var(--muted);">
-        Every task exports a historical <code>pallets/click</code> commit, reverts production files to its parent, retains the regression test, strips <code>.git</code>, and freezes Click's default <code>-m "not stress"</code> filter.
-      </p>
+      <p style="font-size:13px;color:var(--muted);">Historical <code>pallets/click</code> commits with <code>.git</code> stripped and Click's default <code>-m "not stress"</code> filter frozen.</p>
       <div class="corpus-grid" id="dev-corpus"></div>
     </div>
-
-    <div class="panel">
-      <div class="panel-head">
+    <div class="spot-card">
+      <div class="sec-head">
         <h2>8 Held-Out Tasks — Frozen Benchmark Split</h2>
-        <span class="badge green">0 Contestant Calls · Zero Leaks</span>
+        <span class="tag emerald">0 Contestant Calls · Zero Leaks</span>
       </div>
-      <p style="font-size:13px;color:var(--muted);">
-        Validated reference-only on isolated <code>brood-judge-2</code>. Never sent to any contestant model. <code>manifest_sha256: 6cae5f42a7a1b8bcdbfcad7fbd1e879e0b97a3cfa9e5ae06f550f1f133a89773</code>.
-      </p>
+      <p style="font-size:13px;color:var(--muted);">Reference-validated on isolated <code>brood-judge-2</code>. <code>manifest_sha256: 6cae5f42a7a1b8bcdbfcad7fbd1e879e0b97a3cfa9e5ae06f550f1f133a89773</code>.</p>
       <div class="corpus-grid" id="heldout-corpus"></div>
     </div>
   </section>
 </main>
 
 <footer class="wrap">
-  <span>BROOD · Persistent computers. Mutable genomes. Immutable evidence.</span>
-  <span>Run offline rehearsal: <code>sh scripts/demo.sh --local</code></span>
+  <span>BROOD // Persistent computers. Mutable genomes. Immutable evidence.</span>
+  <span>Offline rehearsal: <code>sh scripts/demo.sh --local</code></span>
 </footer>
 
 <script>
 const $ = (id) => document.getElementById(id);
 
-// --- Tabs ---
+// Aceternity Meteors generator
+const meteorBox = $('meteors');
+for (let i = 0; i < 14; i++) {
+  const m = document.createElement('span');
+  m.className = 'meteor';
+  m.style.left = (10 + (i * 7.1) % 90) + '%';
+  m.style.animationDelay = (i * 0.75) + 's';
+  m.style.animationDuration = (4.5 + (i % 4) * 1.4) + 's';
+  meteorBox.appendChild(m);
+}
+
+// Mouse-tracking spotlight on every .spot-card
+document.querySelectorAll('.spot-card').forEach((card) => {
+  card.addEventListener('mousemove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+});
+
+// Tabs
 function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.pill-nav button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
 }
-document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-$('hero-try').addEventListener('click', () => switchTab('sandbox'));
-$('hero-live').addEventListener('click', () => switchTab('live'));
+document.querySelectorAll('.pill-nav button').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+$('cta-sandbox').addEventListener('click', () => { switchTab('sandbox'); $('view-sandbox').scrollIntoView({ behavior: 'smooth' }); });
+$('cta-live').addEventListener('click', () => { switchTab('live'); $('view-live').scrollIntoView({ behavior: 'smooth' }); });
 
-// --- 24-Task Corpus Data (exact verified IDs) ---
+// 24-Task Corpus
 const DEV_TASKS = [
   ['click-2682','A'],['click-2939','A'],['click-3019','A'],['click-3066','A'],['click-3084','A'],
   ['click-2500','B'],['click-2632','B'],['click-2832','B'],['click-2911','B'],['click-2952','B'],['click-2971','B'],
@@ -484,248 +574,185 @@ const HELDOUT_TASKS = [
   ['click-3403','B',1569],['click-3572','B',1679],
   ['click-3384','Mixed',1509],['click-3449','Mixed',1631],['click-3277','Mixed',1623],
 ];
-function renderCorpus() {
-  $('dev-corpus').innerHTML = DEV_TASKS.map(([id, kind]) => `
-    <div class="task-box">
-      <div class="tid">${id}</div>
-      <div class="tkind" style="color:${kind==='A'?'var(--amber)':kind==='B'?'var(--cyan)':'var(--purple)'}">Specialty: ${kind}</div>
-      <div class="tstat">REF PASS ✓ · A &amp; B scored</div>
-    </div>`).join('');
-  $('heldout-corpus').innerHTML = HELDOUT_TASKS.map(([id, kind, tests]) => `
-    <div class="task-box">
-      <div class="tid">${id}</div>
-      <div class="tkind" style="color:${kind==='A'?'var(--amber)':kind==='B'?'var(--cyan)':'var(--purple)'}">Specialty: ${kind}</div>
-      <div class="tstat">REF PASS ✓ · ${tests} baseline tests</div>
-    </div>`).join('');
-}
-renderCorpus();
+$('dev-corpus').innerHTML = DEV_TASKS.map(([id, k]) => `
+  <div class="t-card">
+    <div style="font:700 13px var(--mono)">${id}</div>
+    <div style="font:500 11px var(--mono);color:${k==='A'?'var(--amber)':k==='B'?'var(--cyan)':'var(--indigo)'};margin-top:4px;">Specialty ${k}</div>
+    <div style="font:500 11px var(--mono);color:var(--emerald);margin-top:6px;">REF PASS ✓ · A &amp; B scored</div>
+  </div>`).join('');
+$('heldout-corpus').innerHTML = HELDOUT_TASKS.map(([id, k, n]) => `
+  <div class="t-card">
+    <div style="font:700 13px var(--mono)">${id}</div>
+    <div style="font:500 11px var(--mono);color:${k==='A'?'var(--amber)':k==='B'?'var(--cyan)':'var(--indigo)'};margin-top:4px;">Specialty ${k}</div>
+    <div style="font:500 11px var(--mono);color:var(--emerald);margin-top:6px;">REF PASS ✓ · ${n} tests</div>
+  </div>`).join('');
 
-// --- Interactive Sandbox Engine ---
+// Interactive Sandbox
 const sim = { step: 0, killed: false, spend: 0, events: 0, timer: null };
-const gateGrid = $('sim-gate-grid');
-function resetGateCells() {
-  gateGrid.innerHTML = DEV_TASKS.map(([id], i) => `<div class="gate-cell" id="gc-${i}">${id.slice(6)}</div>`).join('');
+function resetGate() {
+  $('sim-gate-grid').innerHTML = DEV_TASKS.map(([id], i) => `<div class="g-cell" id="gc-${i}">${id.slice(6)}</div>`).join('');
   $('gate-counter').textContent = '0 / 16';
 }
-function simLog(tag, msg, cls = 'c-cyan') {
-  sim.events++;
-  $('sim-count').textContent = `${sim.events} events`;
+function simLog(tag, msg, col = 'var(--cyan)') {
+  sim.events++; $('sim-count').textContent = `${sim.events} events`;
   const ts = new Date().toTimeString().slice(0, 8);
-  const div = document.createElement('div');
-  div.className = 'entry';
-  div.innerHTML = `<span class="ts">${ts}</span><strong class="${cls}">[${tag}]</strong> ${msg}`;
-  $('sim-log').prepend(div);
+  const row = document.createElement('div');
+  row.className = 'log-row';
+  row.innerHTML = `<span class="log-ts">${ts}</span><span style="color:${col};font-weight:600">[${tag}]</span> ${msg}`;
+  $('sim-log').prepend(row);
 }
-function setSpend(add) {
-  sim.spend = +(sim.spend + add).toFixed(4);
-  $('sim-spend').textContent = '$' + sim.spend.toFixed(4);
-}
-function syncButtons() {
-  const k = sim.killed || sim.spend >= 5.0;
-  $('btn-step1').disabled = k || sim.step !== 0;
-  $('btn-step2').disabled = k || sim.step !== 1;
-  $('btn-step3').disabled = k || sim.step !== 2;
-  $('btn-pass').disabled = k || sim.step !== 3;
-  $('btn-fail').disabled = k || sim.step !== 3;
-  $('btn-cap').disabled = k;
+function addSpend(x) { sim.spend = +(sim.spend + x).toFixed(4); $('sim-spend').textContent = '$' + sim.spend.toFixed(4); }
+function syncBtns() {
+  const locked = sim.killed || sim.spend >= 5.0;
+  $('btn-step1').disabled = locked || sim.step !== 0;
+  $('btn-step2').disabled = locked || sim.step !== 1;
+  $('btn-step3').disabled = locked || sim.step !== 2;
+  $('btn-pass').disabled = locked || sim.step !== 3;
+  $('btn-fail').disabled = locked || sim.step !== 3;
+  $('btn-cap').disabled = locked;
   $('btn-kill').disabled = sim.killed;
 }
 function resetSim() {
   if (sim.timer) clearInterval(sim.timer);
   sim.step = 0; sim.killed = false; sim.spend = 0; sim.events = 0;
-  $('sim-log').innerHTML = '';
-  $('sim-spend').textContent = '$0.0000';
-  $('sim-phase').textContent = 'READY';
-  $('node-a').className = 'sim-node'; $('state-a').textContent = 'Idle · Checkpoint v50';
-  $('node-b').className = 'sim-node'; $('state-b').textContent = 'HTTPS /courtship listening';
-  $('node-c').className = 'sim-node'; $('sub-c').textContent = 'Not spawned yet'; $('state-c').textContent = 'Unborn';
-  resetGateCells();
-  simLog('ready', 'Sandbox initialized. Click Step 1 to run Parent A on Click #3084.', 'c-amber');
-  syncButtons();
+  $('sim-log').innerHTML = ''; $('sim-spend').textContent = '$0.0000'; $('sim-phase').textContent = 'READY';
+  $('node-a').className = 't-node'; $('state-a').textContent = 'Idle · Checkpoint v50';
+  $('node-b').className = 't-node'; $('state-b').textContent = 'HTTPS /courtship ready';
+  $('node-c').className = 't-node'; $('sub-c').textContent = 'unborn · GEN 1'; $('state-c').textContent = 'Waiting for crossover';
+  resetGate();
+  simLog('ready', 'Sandbox ready. Click Step 1 to run Parent A on historical Click #3084.', 'var(--amber)');
+  syncBtns();
 }
-
-$('btn-step1').addEventListener('click', () => {
-  sim.step = 1; setSpend(0.0023);
+$('btn-step1').onclick = () => {
+  sim.step = 1; addSpend(0.0023);
   $('sim-phase').textContent = 'PARENT FAILED';
-  $('node-a').className = 'sim-node lit-amber';
-  $('state-a').textContent = 'pytest exit=1 (15,492 tok)';
-  simLog('task_result', 'Parent A ran Click #3084 on isolated worker → tests_ran=true, exit_code=1. Delegation unlocked.', 'c-amber');
-  syncButtons();
-});
-
-$('btn-step2').addEventListener('click', () => {
-  sim.step = 2;
-  $('sim-phase').textContent = 'COURTSHIP CONSENTED';
-  $('node-b').className = 'sim-node lit-cyan';
-  $('state-b').textContent = '200 OK · Summary-only consent';
-  simLog('courtship_accepted', 'POST /courtship sent summary {id, name, generation, tool_names, lesson_count}. Single-use token bound to genome SHA-256.', 'c-cyan');
-  syncButtons();
-});
-
-$('btn-attack').addEventListener('click', () => {
-  simLog('request_refused', 'Visitor POST /kill to public HTTPS endpoint → HTTP 403: "visitor cannot execute controller actions".', 'c-red');
-});
-
-$('btn-step3').addEventListener('click', () => {
-  sim.step = 3; setSpend(0.0007);
-  $('sim-phase').textContent = 'CHILD SPAWNED (PENDING)';
-  $('node-c').className = 'sim-node lit-amber';
-  $('sub-c').textContent = 'brood-child-sim · Gen 1';
+  $('node-a').className = 't-node lit-amber'; $('state-a').textContent = 'pytest exit=1 (15,492 tok)';
+  simLog('task_result', 'Parent A ran Click #3084 on denied-network worker → tests_ran=true, exit_code=1.', 'var(--amber)');
+  syncBtns();
+};
+$('btn-step2').onclick = () => {
+  sim.step = 2; $('sim-phase').textContent = 'COURTSHIP CONSENTED';
+  $('node-b').className = 't-node lit-cyan'; $('state-b').textContent = '200 OK · Summary-only consent';
+  simLog('courtship_accepted', 'POST /courtship sent summary {id, name, generation, tool_names, lesson_count}. Single-use consent bound to genome SHA-256.', 'var(--cyan)');
+  syncBtns();
+};
+$('btn-attack').onclick = () => {
+  simLog('request_refused', 'Visitor POST /kill on public HTTPS URL → HTTP 403: "visitor cannot execute controller actions".', 'var(--rose)');
+};
+$('btn-step3').onclick = () => {
+  sim.step = 3; addSpend(0.0007); $('sim-phase').textContent = 'CHILD PENDING 16/16';
+  $('node-c').className = 't-node lit-amber'; $('sub-c').textContent = 'brood-child-sim · GEN 1';
   $('state-c').textContent = '1 mutation · Pending 16/16 gate';
-  simLog('crossover_completed', 'One-call OpenRouter crossover (797 tok, $0.0007). Mutation: "Use a shell search to locate relevant symbols before opening narrow source ranges."', 'c-amber');
-  syncButtons();
-});
-
-$('btn-pass').addEventListener('click', () => {
-  sim.step = 4; syncButtons();
-  $('sim-phase').textContent = 'RUNNING 16/16 GATE…';
+  simLog('crossover_completed', 'One-call OpenRouter crossover (797 tok, $0.0007). Mutation: "Use a shell search to locate relevant symbols before opening narrow source ranges."', 'var(--amber)');
+  syncBtns();
+};
+$('btn-pass').onclick = () => {
+  sim.step = 4; syncBtns(); $('sim-phase').textContent = 'GRADING 16/16…';
   let i = 0;
   sim.timer = setInterval(() => {
-    $('gc-' + i).className = 'gate-cell pass';
-    i++; $('gate-counter').textContent = `${i} / 16`;
-    setSpend(0.003);
+    $('gc-' + i).className = 'g-cell pass'; i++; $('gate-counter').textContent = `${i} / 16`; addSpend(0.003);
     if (i === 16) {
       clearInterval(sim.timer);
       $('sim-phase').textContent = 'BIRTH PASSED → PR OPENED';
-      $('node-c').className = 'sim-node lit-green';
-      $('state-c').textContent = 'ACTIVE · VerifiedPatch PR #2';
-      $('state-a').textContent = 'Lesson appended to memory.md';
-      simLog('birth_passed', 'All 16/16 dev tasks verified! Child activated and allowed to serve.', 'c-green');
-      simLog('delegation_completed', 'Independent judge verified patch against unchanged base SHA → GitHub PR opened → Parent A learned lesson.', 'c-green');
+      $('node-c').className = 't-node lit-emerald'; $('state-c').textContent = 'ACTIVE · VerifiedPatch PR #2';
+      $('node-a').className = 't-node lit-emerald'; $('state-a').textContent = 'Lesson appended to memory.md';
+      simLog('birth_passed', 'All 16/16 dev tasks verified! Child activated.', 'var(--emerald)');
+      simLog('delegation_completed', 'Independent judge verified patch against unchanged base SHA → GitHub PR opened → Parent A learned lesson.', 'var(--emerald)');
     }
-  }, 95);
-});
-
-$('btn-fail').addEventListener('click', () => {
-  sim.step = 4; syncButtons();
-  $('sim-phase').textContent = 'RUNNING 16/16 GATE…';
+  }, 85);
+};
+$('btn-fail').onclick = () => {
+  sim.step = 4; syncBtns(); $('sim-phase').textContent = 'GRADING 16/16…';
   let i = 0;
   sim.timer = setInterval(() => {
-    if (i < 4) {
-      $('gc-' + i).className = 'gate-cell pass';
-      i++; $('gate-counter').textContent = `${i} / 16`;
-      setSpend(0.003);
-    } else {
-      $('gc-4').className = 'gate-cell fail';
-      clearInterval(sim.timer);
+    if (i < 4) { $('gc-' + i).className = 'g-cell pass'; i++; $('gate-counter').textContent = `${i} / 16`; addSpend(0.003); }
+    else {
+      $('gc-4').className = 'g-cell fail'; clearInterval(sim.timer);
       $('sim-phase').textContent = 'FAILED → ROLLED BACK';
-      $('node-c').className = 'sim-node lit-red';
-      $('state-c').textContent = 'DESTROYED (HTTP 404) · Never activated';
-      $('node-a').className = 'sim-node lit-green';
-      $('state-a').textContent = 'Restored cleanly to v50';
-      simLog('birth_failed', 'Task 5/16 failed/interrupted. before_rollback quiesced scorers → Parent A restored to v50 → Child Sprite destroyed (404) → genome deleted.', 'c-red');
+      $('node-c').className = 't-node lit-rose'; $('state-c').textContent = 'DESTROYED (HTTP 404)';
+      $('node-a').className = 't-node lit-emerald'; $('state-a').textContent = 'Restored cleanly to v50';
+      simLog('birth_failed', 'Task 5/16 failed. before_rollback quiesced scorers → Parent A restored to v50 → Child Sprite destroyed (404) → genome deleted.', 'var(--rose)');
     }
-  }, 140);
-});
-
-$('btn-cap').addEventListener('click', () => {
-  setSpend(5.05 - sim.spend);
-  $('sim-phase').textContent = 'SPEND CAP REFUSED';
-  simLog('limit_refused', 'Reservation exceeded $5.00 family ceiling → refused atomically in SQLite.', 'c-red');
-  syncButtons();
-});
-
-$('btn-kill').addEventListener('click', () => {
+  }, 130);
+};
+$('btn-cap').onclick = () => {
+  addSpend(5.05 - sim.spend); $('sim-phase').textContent = 'SPEND CAP REFUSED';
+  simLog('limit_refused', 'Reservation exceeded $5.00 family ceiling → refused atomically in SQLite.', 'var(--rose)');
+  syncBtns();
+};
+$('btn-kill').onclick = () => {
   if (sim.timer) clearInterval(sim.timer);
-  sim.killed = true;
-  $('sim-phase').textContent = 'GLOBAL KILL ACTIVE';
-  simLog('kill_activated', 'Persistent KILL file + SQLite flag written. Every subsequent birth, task, and spend reservation is refused.', 'c-red');
-  syncButtons();
-});
-
-$('btn-reset').addEventListener('click', resetSim);
+  sim.killed = true; $('sim-phase').textContent = 'GLOBAL KILL ACTIVE';
+  simLog('kill_activated', 'Persistent KILL file + SQLite flag written. Every subsequent birth, task, and spend call is refused.', 'var(--rose)');
+  syncBtns();
+};
+$('btn-reset').onclick = resetSim;
 resetSim();
 
-// --- Live Data Loader (reads real web/data.json) ---
-let liveData = null;
-let currentFilter = 'all';
-
-function renderLiveLedger() {
+// Live Data Loader
+let liveData = null, filter = 'all';
+function renderLedger() {
   if (!liveData) return;
-  const list = $('live-ledger');
-  const events = [...(liveData.events || [])].reverse().filter((e) => {
+  const rows = [...(liveData.events || [])].reverse().filter((e) => {
     const n = e.event || '';
-    if (currentFilter === 'birth') return /birth|crossover|courtship|checkpoint/.test(n);
-    if (currentFilter === 'grade') return /grade|dev_attempt/.test(n);
-    if (currentFilter === 'spend') return /spend|budget/.test(n);
-    if (currentFilter === 'kill') return /kill|refused|failed/.test(n);
+    if (filter === 'birth') return /birth|crossover|courtship|checkpoint/.test(n);
+    if (filter === 'grade') return /grade|dev_attempt/.test(n);
+    if (filter === 'spend') return /spend|budget/.test(n);
+    if (filter === 'kill') return /kill|refused|failed/.test(n);
     return true;
   }).slice(0, 40);
-  list.innerHTML = events.length ? events.map((e) => {
+  $('live-ledger').innerHTML = rows.map((e) => {
     const n = e.event || '';
-    const cls = /passed|completed|settled/.test(n) ? 'ok' : /kill|refused|failed/.test(n) ? 'err' : 'warn';
-    const summary = Object.entries(e).filter(([k]) => !['at','event','source_sha256','genome_sha256','grader_sha256'].includes(k))
+    const col = /passed|completed|settled/.test(n) ? 'var(--emerald)' : /kill|refused|failed/.test(n) ? 'var(--rose)' : 'var(--amber)';
+    const meta = Object.entries(e).filter(([k]) => !['at','event','source_sha256','genome_sha256','grader_sha256'].includes(k))
       .map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ');
-    return `<li class="${cls}"><div class="ev-name">${n} <span style="color:var(--muted);font-weight:400">${(e.at||'').slice(11,19)}Z</span></div><div class="ev-meta">${summary}</div></li>`;
-  }).join('') : '<li>No matching events in data.json</li>';
+    return `<div class="log-row"><span class="log-ts">${(e.at||'').slice(11,19)}Z</span><span style="color:${col};font-weight:600">${n}</span><div style="color:var(--muted);font-size:11px;margin-top:2px;word-break:break-all;">${meta}</div></div>`;
+  }).join('') || '<div class="log-row">No matching events.</div>';
 }
-
-document.querySelectorAll('#ledger-filters .chip').forEach((c) => {
-  c.addEventListener('click', () => {
-    document.querySelectorAll('#ledger-filters .chip').forEach((x) => x.classList.remove('active'));
-    c.classList.add('active');
-    currentFilter = c.dataset.filter;
-    renderLiveLedger();
-  });
+document.querySelectorAll('#ledger-filters .chip').forEach((c) => c.onclick = () => {
+  document.querySelectorAll('#ledger-filters .chip').forEach((x) => x.classList.remove('active'));
+  c.classList.add('active'); filter = c.dataset.filter; renderLedger();
 });
-
-function selectLiveAgent(agent) {
-  document.querySelectorAll('.agent-card').forEach((el) => el.classList.toggle('selected', el.dataset.id === agent.id));
-  $('live-genome-detail').innerHTML = `
-    <div style="font:600 11px var(--mono);color:var(--amber);text-transform:uppercase;margin-bottom:6px;">Genome Record</div>
-    <div style="font-size:18px;font-weight:700;color:#fff">${agent.name} <span style="font:12px var(--mono);color:var(--cyan)">(${agent.id})</span></div>
-    <div style="margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font:12px var(--mono);">
-      <div><span style="color:var(--muted)">Generation:</span> ${agent.generation}</div>
-      <div><span style="color:var(--muted)">Birth Score:</span> ${agent.birth_score === null ? 'Parent / Unscored' : Math.round(agent.birth_score*100)+'%'}</div>
-      <div><span style="color:var(--muted)">Dev Gate:</span> 16/16 complete</div>
-    </div>
-    <div style="margin-top:8px;font:12px var(--mono);color:var(--muted)">Mutation: <span style="color:#e2e8f0">${agent.mutation || 'Original parent genome'}</span></div>
-  `;
+function pickAgent(a) {
+  document.querySelectorAll('.f-card[data-id]').forEach((el) => el.classList.toggle('selected', el.dataset.id === a.id));
+  $('live-detail').innerHTML = `<strong style="color:#fff">${a.name}</strong> <code style="color:var(--cyan)">(${a.id})</code> · Generation ${a.generation} · 16/16 live dev gate complete · Mutation: <span style="color:#e4e4e7">${a.mutation || 'Original parent genome'}</span>`;
 }
-
 async function loadLive() {
   try {
-    const res = await fetch('data.json', { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    liveData = await res.json();
-    const killed = liveData.killed === true;
-    $('kill-pill').className = 'status-pill' + (killed ? ' killed' : '');
-    $('kill-text').textContent = killed ? 'Kill Switch Active' : 'Kill Switch Clear';
-    $('notice-text').textContent = liveData.simulation
-      ? 'LOCAL REHEARSAL — model, Sprite and GitHub services are fake. Not benchmark evidence.'
-      : `LIVE FLY SPRITES LEDGER LOADED — ${(liveData.events || []).length} recent events exported from .runtime/live-events.jsonl. Held-out benchmark not yet measured.`;
-    $('updated-text').textContent = 'Exported ' + new Date(liveData.updated_at).toLocaleString();
-
+    const r = await fetch('data.json', { cache: 'no-store' });
+    if (!r.ok) throw Error();
+    liveData = await r.json();
+    const k = liveData.killed === true;
+    $('kill-badge').className = 'kill-badge' + (k ? ' killed' : '');
+    $('kill-label').textContent = k ? 'KILL ACTIVE' : 'KILL CLEAR';
+    $('live-status-tag').textContent = `${(liveData.events || []).length} live events loaded`;
     const fam = liveData.family || [];
     $('live-family').innerHTML = fam.map((a) => `
-      <button class="agent-card" data-id="${a.id}" type="button">
-        <div class="id">${a.id}</div>
-        <div class="name">${a.name}</div>
-        <div class="meta">GEN ${a.generation} · ${a.parents.length ? 'CHILD' : 'PARENT'}</div>
-      </button>`).join('') + (!fam.some((a) => a.parents.length) ? `
-      <div class="agent-card" style="border-style:dashed;opacity:0.7;cursor:default">
-        <div class="id">pending-child</div>
-        <div class="name">No Approved Child</div>
-        <div class="meta">Fail-closed: 16/16 required</div>
-      </div>` : '');
-    document.querySelectorAll('.agent-card[data-id]').forEach((btn) => {
-      btn.addEventListener('click', () => selectLiveAgent(fam.find((a) => a.id === btn.dataset.id)));
-    });
-    if (fam.length) selectLiveAgent(fam[0]);
-
-    $('live-bench-body').innerHTML = ['Parent A','Parent B','Child','Control','Baseline'].map((name) => {
-      const cells = ['A','B','Mixed','Overall'].map((k) => {
+      <button class="f-card" data-id="${a.id}" type="button">
+        <div style="font:500 11px var(--mono);color:var(--cyan)">${a.id}</div>
+        <div style="font-size:17px;font-weight:700;margin:4px 0">${a.name}</div>
+        <div style="font:500 11px var(--mono);color:var(--muted)">GEN ${a.generation} · 16/16 DEV</div>
+      </button>`).join('') + `
+      <div class="f-card" style="border-style:dashed;opacity:0.65;cursor:default">
+        <div style="font:500 11px var(--mono);color:var(--rose)">pending-child</div>
+        <div style="font-size:17px;font-weight:700;margin:4px 0">No Approved Child</div>
+        <div style="font:500 11px var(--mono);color:var(--muted)">Fail-closed: 16/16 required</div>
+      </div>`;
+    document.querySelectorAll('.f-card[data-id]').forEach((b) => b.onclick = () => pickAgent(fam.find((a) => a.id === b.dataset.id)));
+    if (fam.length) pickAgent(fam[0]);
+    $('live-bench').innerHTML = ['Parent A','Parent B','Child','Control','Baseline'].map((name) => {
+      const tds = ['A','B','Mixed','Overall'].map((k) => {
         const m = liveData.results?.[name]?.[k];
         return `<td>${m ? (m.mean*100).toFixed(1)+'%' : 'Unmeasured'}</td>`;
       }).join('');
-      return `<tr><th style="font-weight:600;color:#fff">${name}</th>${cells}</tr>`;
+      return `<tr><th style="color:#fff;font-weight:600">${name}</th>${tds}</tr>`;
     }).join('');
-    renderLiveLedger();
-  } catch (err) {
-    $('notice-text').textContent = 'Could not fetch data.json (serve over HTTP or open on GitHub Pages). Interactive Sandbox works fully offline!';
+    renderLedger();
+  } catch {
+    $('live-status-tag').textContent = 'Offline / data.json unavailable';
   }
 }
-$('btn-refresh-live').addEventListener('click', loadLive);
+$('btn-refresh').onclick = loadLive;
 loadLive();
 </script>
 </body>

@@ -1,0 +1,8 @@
+{
+  "fault_injection": true,
+  "child": "brood-child-rollback-32d2a5f9",
+  "canary_restored": true,
+  "child_sprite_deleted": true,
+  "child_never_activated": true,
+  "benchmark_result": false
+}

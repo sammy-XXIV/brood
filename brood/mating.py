@@ -17,6 +17,7 @@ MUTATIONS = (
     "Before editing, state one assumption that could be false.",
     "Prefer a concrete boundary example before proposing a change.",
     "After fixing, inspect one neighboring configuration path.",
+    "Use a shell search to locate relevant symbols before opening narrow source ranges.",
 )
 
 

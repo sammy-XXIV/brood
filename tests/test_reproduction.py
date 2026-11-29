@@ -137,6 +137,39 @@ def test_birth_failure_restores_and_deletes_genome(tmp_path, state):
     assert any(e["event"] == "birth_failed" for e in ledger.read())
 
 
+def test_birth_failure_quiesces_scorers_before_parent_rollback(tmp_path, state):
+    ledger, limits = state
+    sprites = LocalFake(tmp_path / "sprites")
+    root = sprites.create("parent-a")
+    (root / "state").write_text("before")
+    child = copy.deepcopy(load(Path("genomes/parent_a")))
+    child.meta.update(id="child-q", parents=["parent-a", "parent-b"], generation=1, mutation="Check assumptions")
+    calls = []
+    def evaluate(genome, workspace):
+        raise BirthFailed("transport error")
+    with pytest.raises(BirthFailed):
+        birth(child, tmp_path / "children", "parent-a", sprites, limits, ledger, lambda: None, evaluate,
+              before_rollback=lambda: calls.append("stopped"))
+    assert calls == ["stopped"]
+    assert any(e["event"] == "birth_failed" and e["rollback_complete"] for e in ledger.read())
+
+
+def test_failed_quiesce_blocks_rollback_and_kills(tmp_path, state):
+    ledger, limits = state
+    sprites = LocalFake(tmp_path / "sprites")
+    sprites.create("parent-a")
+    child = copy.deepcopy(load(Path("genomes/parent_a")))
+    child.meta.update(id="child-r", parents=["parent-a", "parent-b"], generation=1, mutation="Check assumptions")
+    def stuck():
+        raise RuntimeError("scorer still running")
+    with pytest.raises(BirthFailed):
+        birth(child, tmp_path / "children", "parent-a", sprites, limits, ledger, lambda: None,
+              lambda *_: (_ for _ in ()).throw(BirthFailed("x")), before_rollback=stuck)
+    assert any(e["event"] == "birth_failed" and e["rollback_complete"] is False for e in ledger.read())
+    with pytest.raises(Refused):
+        limits.check()
+
+
 @pytest.mark.parametrize("scores", [{"A": 1}, {"A": float("nan"), "B": 1}, {"A": 2, "B": 1}])
 def test_birth_missing_or_invalid_score_fails_closed(tmp_path, state, scores):
     ledger, limits = state
@@ -157,6 +190,27 @@ def test_successful_birth_is_only_serving_gate(tmp_path, state):
     result = birth(child, tmp_path / "children", "parent-a", sprites, limits, ledger, {"A": [.5,.8], "B": [.7,.4]}, lambda *_: {"A": .5, "B": .4})
     assert result.meta["birth_score"] == pytest.approx(.45)
     assert limits.is_active("child-one")
+
+
+@pytest.mark.parametrize('available',[True,False])
+def test_birth_waits_for_verified_parent_scores_before_activation(tmp_path,state,available):
+    ledger,limits=state;sprites=LocalFake(tmp_path/'sprites');sprites.create('parent-a')
+    child=copy.deepcopy(load(Path('genomes/parent_a')))
+    child.meta.update(id='child-one',parents=['parent-a','parent-b'],generation=1)
+    evaluated=[]
+    def evaluate(*args):
+        assert not limits.is_active('child-one')
+        evaluated.append(True)
+        return {'A':.7,'B':.7}
+    def parent_scores():
+        assert evaluated
+        return {'A':[.5,.6],'B':[.5,.6]} if available else None
+    if available:
+        birth(child,tmp_path/'children','parent-a',sprites,limits,ledger,parent_scores,evaluate)
+        assert limits.is_active('child-one')
+    else:
+        with pytest.raises(BirthFailed):birth(child,tmp_path/'children','parent-a',sprites,limits,ledger,parent_scores,evaluate)
+        assert not limits.is_active('child-one') and not (tmp_path/'sprites/child-one').exists()
 
 
 def test_child_inherits_the_checkpoint_files(tmp_path,state):

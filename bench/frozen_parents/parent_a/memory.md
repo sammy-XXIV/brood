@@ -1,0 +1,3 @@
+- Check empty inputs and boundary conditions before choosing a fix.
+- Trace the failing assertion back to the first broken invariant.
+- On the Click optional-value dev issue, broad file reads produced no patch. Run tests first and use shell searches to locate symbols before reading narrow ranges.

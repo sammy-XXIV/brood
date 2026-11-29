@@ -1,0 +1,5 @@
+{
+  "genome_sha256": "1ffbe1985e39ab65aca46456fccfd7d1660b11bc139e80b8f24ded34f9b41dcd",
+  "source": "exact prior prompt tool output plus deterministic tools/memory inheritance; matched recorded registration hash",
+  "failed_child_archive_only": true
+}

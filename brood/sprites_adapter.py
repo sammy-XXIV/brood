@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -279,7 +280,7 @@ class CLI:
         if not re.fullmatch(r"\.runtime/bridge/[a-f0-9]{32}/request\.json", relative):
             raise ValueError("invalid bridge request path")
         script = "import pathlib,json; p=pathlib.Path('/home/sprite/brood/" + relative + "'); print(p.read_text() if p.exists() and p.stat().st_size <= 100000 else 'null')"
-        return json.loads(self.exec(name, ["python3", "-c", script], timeout=20))
+        return json.loads(self.exec(name, ["python3", "-c", script], timeout=45))
 
     def bridge_reply(self, name: str, relative: str, content: str):
         from .genome import SECRET
@@ -288,7 +289,7 @@ class CLI:
         if len(content.encode()) > 16000:
             return self.install_files(name, {relative: content})
         script = "import pathlib,sys; p=pathlib.Path('/home/sprite/brood/" + relative + "'); q=p.with_suffix('.pending'); q.write_text(sys.stdin.read()); q.replace(p)"
-        return self.exec(name, ["python3", "-c", script], stdin=content, timeout=20)
+        return self.exec(name, ["python3", "-c", script], stdin=content, timeout=45)
 
     def execute_tool(self, name: str, root: str, test_command: list[str], request: dict):
         if not re.fullmatch(r"\.runtime/candidates/[a-f0-9]{32}", root):
@@ -384,21 +385,28 @@ print(json.dumps(redact(result)))
         command=["curl","--unix-socket","/.sprite/api.sock","--max-time","10","--silent","--show-error",
                  "--output","/dev/null","--write-out","%{http_code}"]
         status=self.exec(name,[*command,"--request","POST","http://sprite/v1/tasks","--header","Content-Type: application/json",
-                               "--data-binary",json.dumps({"name":identity,"expire":seconds})],timeout=30).strip()
+                               "--data-binary",json.dumps({"name":identity,"expire":seconds})],timeout=120).strip()
         if status!="201":
             raise AdapterError("runtime hold was not granted")
         try:
             yield
         finally:
-            status=self.exec(name,[*command,"--request","DELETE","http://sprite/v1/tasks/"+identity],timeout=30).strip()
+            status=self.exec(name,[*command,"--request","DELETE","http://sprite/v1/tasks/"+identity],timeout=120).strip()
             if status not in ("200","204","404"):
                 raise AdapterError("runtime hold release failed; finite expiry retained")
 
     def restore(self, name: str, checkpoint: str):
         if not re.fullmatch(r"v\d+", checkpoint):
             raise ValueError("invalid checkpoint")
-        with self.runtime_hold(name):
-            self._restore_active(name,checkpoint)
+        for attempt in range(2):
+            try:
+                with self.runtime_hold(name):
+                    self._restore_active(name, checkpoint)
+                return
+            except AdapterError:
+                if attempt == 1:
+                    raise
+                time.sleep(5)
 
     def _restore_active(self, name: str, checkpoint: str):
         if not re.fullmatch(r"v\d+", checkpoint):

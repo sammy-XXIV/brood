@@ -1,0 +1,2 @@
+- Check whether configuration values are absent, empty or explicitly false.
+- Verify a test actually exercises the path its name describes.

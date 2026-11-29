@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import shutil
+from typing import Callable
 from pathlib import Path
 
 from .genome import save, validate
@@ -16,14 +17,20 @@ def valid_score(score):
     return type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 1
 
 
-def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, parent_scores: dict, evaluate):
+def valid_parent_scores(scores):
+    return (isinstance(scores,dict) and set(scores)=={'A','B'}
+            and all(isinstance(pair,list) and len(pair)==2 and all(valid_score(s) for s in pair) for pair in scores.values()))
+
+
+def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, parent_scores: dict | Callable[[],dict], evaluate, before_rollback: Callable[[],None] | None = None):
     """Controller-supplied evaluator must grade the entire dev set on isolated workers."""
     validate(child)
     identifier = child.meta["id"]
     child_dir = Path(children).resolve() / identifier
     if not child_dir.is_relative_to(Path(children).resolve()) or child_dir.is_symlink():
         raise BirthFailed("unsafe child genome path")
-    if set(parent_scores) != {"A", "B"} or any(not isinstance(scores, list) or len(scores) != 2 or not all(valid_score(s) for s in scores) for scores in parent_scores.values()):
+    deferred=parent_scores if callable(parent_scores) else None
+    if deferred is None and not valid_parent_scores(parent_scores):
         ledger.log("birth_refused", child=identifier, reason="missing parent specialty scores")
         raise BirthFailed("verified scores for both parents on both specialties required")
     limits.reserve_birth(identifier)
@@ -40,6 +47,10 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
         scores = evaluate(child, workspace)
         if not isinstance(scores, dict) or set(scores) != {"A", "B"} or not all(valid_score(s) for s in scores.values()):
             raise BirthFailed("invalid or incomplete dev scores")
+        if deferred is not None:
+            parent_scores=deferred()
+        if not valid_parent_scores(parent_scores):
+            raise BirthFailed('verified parent scores unavailable; child remains unapproved')
         if any(scores[kind] < min(parent_scores[kind]) for kind in ("A", "B")):
             raise BirthFailed("child below weaker parent specialty score")
         limits.check()
@@ -53,7 +64,12 @@ def birth(child, children: Path, parent_sprite: str, sprites, limits, ledger, pa
         return child
     except Exception as error:
         cleanup_ok = True
-        if checkpoint is not None:
+        if before_rollback is not None:
+            try:
+                before_rollback()  # stop/wait scorers and release their leases first
+            except Exception:
+                cleanup_ok = False
+        if checkpoint is not None and cleanup_ok:
             try:
                 with limits.resource_lease(parent_sprite):
                     sprites.restore(parent_sprite, checkpoint)

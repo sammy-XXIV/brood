@@ -106,16 +106,75 @@ def local_demo(root: Path) -> dict:
     return result
 
 
+def live_demo(root: Path, output: Path) -> dict:
+    root = Path(root)
+    output = Path(output)
+    missing = []
+    evidence = root / "evidence"
+    failed_birth_path = evidence / "failed_birth_live.json"
+    birth_passed_path = evidence / "birth_passed_live.json"
+    delegation_path = evidence / "delegation_live.json"
+    ledger_path = root / ".runtime/live-events.jsonl"
+    control_path = root / ".runtime/live-control"
+
+    if not failed_birth_path.is_file():
+        missing.append("evidence/failed_birth_live.json")
+    if not birth_passed_path.is_file():
+        missing.append("evidence/birth_passed_live.json")
+    if not delegation_path.is_file():
+        missing.append("evidence/delegation_live.json")
+    if not ledger_path.is_file():
+        missing.append(".runtime/live-events.jsonl")
+    if not control_path.is_dir():
+        missing.append(".runtime/live-control")
+    if missing:
+        raise ValueError("Live demo refused: missing verified live evidence: " + ", ".join(missing))
+
+    failed_birth = json.loads(failed_birth_path.read_text())
+    birth_passed = json.loads(birth_passed_path.read_text())
+    delegation = json.loads(delegation_path.read_text())
+    if not (failed_birth.get("canary_restored") is True and failed_birth.get("child_sprite_deleted") is True):
+        raise ValueError("Live demo refused: incomplete failed-birth rollback evidence")
+    if birth_passed.get("fake") is not False or birth_passed.get("dev_set_size") != 16:
+        raise ValueError("Live demo refused: unverified live birth evidence")
+    if delegation.get("fake") is not False or delegation.get("tests_passed") is not True:
+        raise ValueError("Live demo refused: unverified live delegation PR evidence")
+
+    ledger = Ledger(ledger_path)
+    limits = Limits(control_path, ledger)
+    output.mkdir(parents=True, exist_ok=True)
+    export(root / "genomes", ledger, root / "bench/results.csv", output / "data.json", killed=limits.stopped(), simulation=False)
+    findings = scan(root / "genomes", environment={})
+    result = {
+        "simulation": False,
+        "child": birth_passed.get("child"),
+        "delegation": delegation,
+        "rollback_demonstrated": True,
+        "killed": limits.stopped(),
+        "secret_findings": findings,
+    }
+    (output / "summary.json").write_text(json.dumps(result, indent=2))
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--local",action="store_true")
     parser.add_argument("--output",type=Path,default=ROOT/".runtime/demo")
     args=parser.parse_args()
-    if not args.local:
-        print("Live demo refused: first verify deployment, both connectors, historical dev scores and an authorized issue. Use --local for an explicitly fake-services rehearsal.")
-        raise SystemExit(1)
     if args.output.exists():
         args.output=args.output.parent/(args.output.name+"-"+__import__("uuid").uuid4().hex[:8])
+    if not args.local:
+        try:
+            result=live_demo(ROOT,args.output)
+        except ValueError as error:
+            print(str(error)+" Use --local for an explicitly fake-services rehearsal.")
+            raise SystemExit(1)
+        import shutil
+        shutil.copyfile(args.output/"data.json",ROOT/"web/data.json")
+        print(json.dumps(result,indent=2))
+        print("Live evidence verified and dashboard data exported.")
+        return
     result=local_demo(args.output)
     import shutil
     shutil.copyfile(args.output/"data.json",ROOT/"web/data.json")

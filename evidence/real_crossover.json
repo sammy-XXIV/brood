@@ -1,0 +1,33 @@
+{
+  "child": {
+    "id": "brood-child-472bf7624f26",
+    "name": "Broodling",
+    "parents": [
+      "parent-a",
+      "parent-b"
+    ],
+    "generation": 1,
+    "born_at": "2026-11-29T17:26:15.538831+00:00",
+    "sprite_url": "",
+    "birth_score": null,
+    "mutation": "Use a shell search to locate relevant symbols before opening narrow source ranges."
+  },
+  "genome_folder": "genomes\\children\\brood-child-472bf7624f26",
+  "parent_genome_sha256": [
+    "e85c27f24fabfb2cd1c9f3e2af3905d5423a74e54c4ff067f1ae738405a72da4",
+    "302337448a270d214d19d575d16e7c637f74823b9cd2381db90d992ca2abef31"
+  ],
+  "courtship": {
+    "id": "e37380cc93144d4c8b333eae62b60d16",
+    "scores": {
+      "parent-a": 0.0,
+      "parent-b": 0.0
+    }
+  },
+  "demo_task_ids": [
+    "click-3084",
+    "click-2952"
+  ],
+  "birth_pending": true,
+  "benchmark_result": false
+}

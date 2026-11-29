@@ -6,10 +6,10 @@ import json
 import uuid
 from pathlib import Path
 
-from bench.grade import snapshot
+from bench.grade import snapshot,suite_mark_expression
 from .genome import validate
 from .mating import fingerprint
-from .sprites_adapter import install_path
+from .sprites_adapter import install_path,safe_name
 from .supervisor import Supervisor
 
 
@@ -23,7 +23,13 @@ class LiveRunner:
 
     def __init__(self, cli, root: Path, execution: dict, limits, ledger):
         self.cli,self.root,self.execution,self.limits,self.ledger=cli,Path(root),execution,limits,ledger
-        self.cache=self.root/".runtime/task-checkpoint.json"
+        self.cache=self.root/'.runtime/task-checkpoints'/(safe_name(execution['worker'])+'.json')
+        legacy=self.root/'.runtime/task-checkpoint.json'
+        if not self.cache.exists() and legacy.exists():
+            previous=json.loads(legacy.read_text())
+            if previous.get('worker_id')==execution['id']:
+                self.cache.parent.mkdir(parents=True,exist_ok=True)
+                self.cache.write_text(json.dumps(previous,indent=2))
 
     def prepare_task(self,task: dict) -> dict:
         self.limits.check()
@@ -65,7 +71,9 @@ class LiveRunner:
         self.cli.install_files(broker,{folder+"/prompt.md":genome.prompt,folder+"/memory.md":genome.memory,
             folder+"/tools.json":json.dumps(genome.tools),folder+"/meta.json":json.dumps(genome.meta)})
         # Import the installed runner first; make subprocesses import this checkout.
-        bootstrap="import os,sys,pytest; p=os.getcwd(); sys.path[:0]=[p+'/src',p]; os.environ['PYTHONPATH']=p+'/src:'+p; raise SystemExit(pytest.main(['-q','-o','addopts=']))"
+        expression=suite_mark_expression(snapshot(Path(task['source'])))
+        test_args=['-q','-o','addopts=']+(['-m',expression] if expression is not None else [])
+        bootstrap="import os,sys,pytest; p=os.getcwd(); sys.path[:0]=[p+'/src',p]; os.environ['PYTHONPATH']=p+'/src:'+p; raise SystemExit(pytest.main("+repr(test_args)+"))"
         result=Supervisor(self.cli,broker,self.execution["worker"],self.limits,self.ledger).attempt({
             "agent_id":genome.meta["id"],"gateway":gateway,"model":"openai/gpt-4.1-mini","rate":4,
             "genome":"/home/sprite/brood/"+folder,"issue":task["issue"],"task_id":task["id"],"purpose":purpose,
@@ -87,5 +95,6 @@ class LiveRunner:
             path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes(content)
         result["candidate"]=str(destination)
+        result['genome_sha256']=folder.rsplit('/',1)[-1]
         (destination.parent/(result["run_id"]+".json")).write_text(json.dumps(result,indent=2))
         return result

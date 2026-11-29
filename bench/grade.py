@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import configparser
 import difflib
 import os
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
+import tomllib
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,7 +49,34 @@ class Baseline:
     target_failed: set[str]
 
 
-def run_pytest(root: Path, targets: list[str], python: str, timeout: float) -> TestRun:
+def suite_mark_expression(files: dict[str,bytes]) -> str | None:
+    options=""
+    for name,section in (("pytest.ini","pytest"),(".pytest.ini","pytest"),("pyproject.toml",None),("tox.ini","pytest"),("setup.cfg","tool:pytest")):
+        if name not in files:
+            continue
+        if section is None:
+            config=tomllib.loads(files[name].decode()).get("tool",{}).get("pytest",{}).get("ini_options")
+            if config is None:
+                continue
+            options=config.get("addopts","")
+        else:
+            parser=configparser.ConfigParser(interpolation=None)
+            parser.read_string(files[name].decode())
+            if not parser.has_section(section):
+                continue
+            options=parser.get(section,"addopts",fallback="")
+        break
+    args=shlex.split(options) if isinstance(options,str) else options
+    expression=None
+    for index,arg in enumerate(args):
+        if arg in ("-m","--markexpr"):
+            expression=args[index+1]
+        elif arg.startswith("--markexpr="):
+            expression=arg.split("=",1)[1]
+    return expression
+
+
+def run_pytest(root: Path, targets: list[str], python: str, timeout: float, *, mark_expression=None) -> TestRun:
     with tempfile.TemporaryDirectory(prefix="brood-grader-") as temporary:
         report = Path(temporary) / "report.xml"
         env = {key: os.environ[key] for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LANG") if key in os.environ}
@@ -55,7 +85,8 @@ def run_pytest(root: Path, targets: list[str], python: str, timeout: float) -> T
         try:
             # Import the trusted installed runner under isolated mode BEFORE adding source.
             bootstrap = "import pytest,sys; sys.path.insert(0,sys.argv.pop(1)); sys.path.insert(0,sys.argv.pop(1)); raise SystemExit(pytest.main(sys.argv[1:]))"
-            result = subprocess.run([python, "-I", "-c", bootstrap, str(root), str(root/"src"), "-q", "-o", "addopts=", "-o", "junit_family=xunit2", "--junitxml="+str(report), *targets],
+            selection=["-m",mark_expression] if mark_expression is not None else []
+            result = subprocess.run([python, "-I", "-c", bootstrap, str(root), str(root/"src"), "-q", "-o", "addopts=", "-o", "junit_family=xunit2", "--junitxml="+str(report), *selection, *targets],
                                     cwd=root, env=env, capture_output=True, timeout=timeout)
             if not report.exists() or report.stat().st_size > 10_000_000:
                 return TestRun(-1, set(), set(), 1)
@@ -80,15 +111,16 @@ class Grader:
         if not targets or any(not isinstance(t, str) or t.startswith("-") or ".." in Path(t.split("::")[0]).parts for t in targets):
             raise ValueError("explicit relative target tests required")
         self.files = snapshot(Path(source))
+        self.mark_expression=suite_mark_expression(self.files)
         self.targets, self.python, self.timeout = targets, python, timeout
         with tempfile.TemporaryDirectory(prefix="brood-baseline-") as directory:
             root = Path(directory)
             self._write(root, self.files)
-            target = run_pytest(root, targets, python, timeout)
-            full = run_pytest(root, [], python, timeout)
+            target = run_pytest(root, targets, python, timeout,mark_expression=self.mark_expression)
+            full = run_pytest(root, [], python, timeout,mark_expression=self.mark_expression)
         red = target.exit_code == 1 and bool(target.failed) and not target.errors and not full.errors
         if not red:
-            raise ValueError("task target does not fail cleanly before the fix")
+            raise ValueError(f"task target does not fail cleanly before the fix (target exit={target.exit_code}, errors={target.errors}; full exit={full.exit_code}, errors={full.errors})")
         self.baseline = Baseline(red, full.passed, target.failed)
 
     @staticmethod
@@ -115,8 +147,8 @@ class Grader:
         with tempfile.TemporaryDirectory(prefix="brood-grade-") as directory:
             root = Path(directory)
             self._write(root, changed)
-            target = run_pytest(root, self.targets, self.python, self.timeout)
-            full = run_pytest(root, [], self.python, self.timeout)
+            target = run_pytest(root, self.targets, self.python, self.timeout,mark_expression=self.mark_expression)
+            full = run_pytest(root, [], self.python, self.timeout,mark_expression=self.mark_expression)
         passed = (self.baseline.target_red and target.exit_code == 0 and bool(target.passed)
                   and self.baseline.target_failed <= target.passed
                   and not target.failed and not target.errors and full.exit_code == 0

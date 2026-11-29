@@ -1,0 +1,13 @@
+{
+  "id": "brood-child-3f0d05ff2421",
+  "name": "Broodling",
+  "parents": [
+    "parent-a",
+    "parent-b"
+  ],
+  "generation": 1,
+  "born_at": "2026-11-28T19:00:27.846160+00:00",
+  "sprite_url": "",
+  "birth_score": null,
+  "mutation": "Use a shell search to locate relevant symbols before opening narrow source ranges."
+}

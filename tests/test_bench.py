@@ -37,6 +37,28 @@ def test_grader_requires_fail_to_pass_and_no_regression(tmp_path):
     assert not grader.grade(candidate)["passed"]
 
 
+def test_grader_preserves_frozen_default_marker_selection(tmp_path):
+    source=tmp_path/'source';fixture_repo(source)
+    (source/'pyproject.toml').write_text('[tool.pytest.ini_options]\naddopts = "-m \'not stress\'"\nmarkers = ["stress: opt-in stress tests"]\n')
+    with (source/'test_value.py').open('a') as stream:
+        stream.write('\nimport pytest\n@pytest.mark.stress\ndef test_stress():\n    raise AssertionError("opt-in stress test")\n')
+    grader=Grader(source,['test_value.py::test_target'],python=sys.executable)
+    (source/'value.py').write_text('def value(x):\n    return 1\n')
+    assert grader.grade(source)['passed'] is True
+    # A candidate cannot change which baseline tests the controller selects.
+    (source/'pyproject.toml').write_text('[tool.pytest.ini_options]\naddopts = "-m stress"\nmarkers = ["stress: opt-in stress tests"]\n')
+    (source/'value.py').write_text('def value(x):\n    return 2\n')
+    assert grader.grade(source)['passed'] is False
+
+
+def test_target_excluded_by_default_marker_filter_is_ineligible(tmp_path):
+    source=tmp_path/'source';fixture_repo(source)
+    (source/'pyproject.toml').write_text('[tool.pytest.ini_options]\naddopts = "-m \'not stress\'"\nmarkers = ["stress: opt-in stress tests"]\n')
+    (source/'test_value.py').write_text('import pytest\n@pytest.mark.stress\ndef test_target():\n    assert False\n')
+    with pytest.raises(ValueError,match='does not fail cleanly'):
+        Grader(source,['test_value.py::test_target'],python=sys.executable)
+
+
 def test_grader_refuses_test_tampering(tmp_path):
     source = tmp_path / "source"
     fixture_repo(source)

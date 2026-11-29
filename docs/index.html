@@ -6,7 +6,7 @@
 <title>BROOD — Self-Reproducing Coding Agents on Fly Sprites</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg: #030306;
@@ -22,6 +22,7 @@
     --amber: #fbbf24;
     --emerald: #34d399;
     --rose: #fb7185;
+    --display: "Bebas Neue", "Impact", sans-serif;
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
   }
@@ -99,7 +100,7 @@
     border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: 0.18em; }
+  .logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 24px; letter-spacing: 0.14em; line-height: 1; }
   .logo-orb {
     width: 24px; height: 24px; border-radius: 50%;
     background: conic-gradient(from 140deg, var(--indigo), var(--cyan), var(--amber), var(--indigo));
@@ -139,8 +140,9 @@
   }
   .aceternity-pill .spark { color: var(--cyan); }
   .hero h1 {
-    font-size: clamp(44px, 6.2vw, 76px); font-weight: 800; line-height: 1.04; letter-spacing: -0.04em;
-    background: linear-gradient(180deg, #ffffff 30%, #71717a 100%);
+    font-family: var(--display);
+    font-size: clamp(64px, 9.2vw, 118px); font-weight: 400; line-height: 0.94; letter-spacing: 0.03em;
+    background: linear-gradient(180deg, #ffffff 35%, #71717a 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .hero h1 em {
@@ -190,7 +192,7 @@
   }
   .spot-card:hover { border-color: var(--border-hover); }
   .spot-card:hover::before { opacity: 1; }
-  .stat-val { font-size: 32px; font-weight: 800; letter-spacing: -0.04em; }
+  .stat-val { font-family: var(--display); font-size: 46px; font-weight: 400; letter-spacing: 0.04em; line-height: 1; }
   .stat-lbl { font-size: 13px; font-weight: 600; color: #e4e4e7; margin-top: 6px; }
   .stat-sub { font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
 
@@ -210,7 +212,7 @@
 
   .split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; }
   .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-  .sec-head h2 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .sec-head h2 { font-family: var(--display); font-size: 28px; font-weight: 400; letter-spacing: 0.05em; line-height: 1; }
   .tag {
     font: 500 11px var(--mono); padding: 5px 10px; border-radius: 999px;
     border: 1px solid var(--border); color: var(--muted); background: rgba(255,255,255,0.03);

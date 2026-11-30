@@ -1,0 +1,41 @@
+task_id,contestant,kind,split,seed,passed,diff_bytes,tokens,seconds,cost_usd,result,reason
+click-3487,Control,A,heldout,0,False,0,2490,29.28,0.001409,failed,target or regression test failed
+click-3487,Parent A,A,heldout,0,False,0,28650,52.44,0.00587,refused,target or regression test failed
+click-3487,Baseline,A,heldout,0,True,44823,4070,65.44,0.00196,refused,pass
+click-3487,Parent B,A,heldout,0,True,44823,5047,65.58,0.001277,refused,pass
+click-3487,Child,A,heldout,0,False,0,8214,45.45,0.001535,refused,target or regression test failed
+click-3403,Control,B,heldout,0,False,0,1462,22.08,0.001054,failed,target or regression test failed
+click-3403,Parent A,B,heldout,0,False,0,21610,48.89,0.003738,failed,target or regression test failed
+click-3403,Child,B,heldout,0,False,140331,89903,72.45,0.011376,failed,target or regression test failed
+click-3403,Parent B,B,heldout,0,False,0,10850,44.23,0.002431,failed,target or regression test failed
+click-3403,Baseline,B,heldout,0,False,283890,26271,87.02,0.004238,refused,target or regression test failed
+click-3572,Control,B,heldout,0,False,0,1465,63.03,0.000934,refused,target or regression test failed
+click-3572,Parent A,B,heldout,0,False,0,86135,74.94,0.01076,refused,target or regression test failed
+click-3572,Parent B,B,heldout,0,False,0,54003,65.06,0.00745,failed,target or regression test failed
+click-3572,Baseline,B,heldout,0,False,68460,84849,124.95,0.012463,refused,target or regression test failed
+click-3384,Baseline,Mixed,heldout,0,False,47948,21808,83.52,0.00333,refused,target or regression test failed
+click-3572,Child,B,heldout,0,False,0,91280,107.16,0.013504,refused,target or regression test failed
+click-3384,Control,Mixed,heldout,0,False,1829,2436,65.19,0.001211,refused,target or regression test failed
+click-3384,Parent A,Mixed,heldout,0,False,0,51312,66.33,0.006694,failed,target or regression test failed
+click-3384,Parent B,Mixed,heldout,0,False,0,15113,38.19,0.003039,failed,target or regression test failed
+click-3360,Baseline,A,heldout,0,False,1204,563,32.31,0.000253,refused,target or regression test failed
+click-3384,Child,Mixed,heldout,0,False,153,33769,84.69,0.005573,refused,target or regression test failed
+click-3360,Control,A,heldout,0,False,58,1033,63.31,0.000626,refused,target or regression test failed
+click-3360,Parent A,A,heldout,0,False,0,4228,65.39,0.001168,refused,target or regression test failed
+click-3298,Baseline,A,heldout,0,False,0,929,21.23,0.0004,refused,target or regression test failed
+click-3360,Parent B,A,heldout,0,False,0,4806,60.61,0.001448,refused,target or regression test failed
+click-3360,Child,A,heldout,0,False,0,6009,43.24,0.002657,failed,target or regression test failed
+click-3298,Parent B,A,heldout,0,False,0,1205,32.34,0.000204,refused,target or regression test failed
+click-3298,Control,A,heldout,0,False,230,7031,73.66,0.001753,refused,target or regression test failed
+click-3298,Parent A,A,heldout,0,True,276424,5259,70.8,0.001175,refused,pass
+click-3298,Child,A,heldout,0,True,276398,12428,78.66,0.001743,refused,pass
+click-3449,Parent B,Mixed,heldout,0,False,0,5267,46.83,0.0017,failed,target or regression test failed
+click-3449,Control,Mixed,heldout,0,False,0,1251,60.08,0.00088,failed,target or regression test failed
+click-3449,Baseline,Mixed,heldout,0,False,0,57146,120.08,0.008838,refused,target or regression test failed
+click-3449,Parent A,Mixed,heldout,0,False,0,72802,117.39,0.012652,exhausted,target or regression test failed
+click-3449,Child,Mixed,heldout,0,False,0,34325,67.38,0.006298,refused,target or regression test failed
+click-3277,Baseline,Mixed,heldout,0,False,45365,38119,80.58,0.005993,refused,target or regression test failed
+click-3277,Parent A,Mixed,heldout,0,False,313,804,63.55,0.000348,refused,target or regression test failed
+click-3277,Control,Mixed,heldout,0,False,0,34663,104.89,0.007571,refused,target or regression test failed
+click-3277,Child,Mixed,heldout,0,False,0,55516,87.09,0.00833,exhausted,target or regression test failed
+click-3277,Parent B,Mixed,heldout,0,False,241,13889,95.8,0.005556,refused,target or regression test failed

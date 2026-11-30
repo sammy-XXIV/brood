@@ -1,0 +1,152 @@
+{
+  "model": "openai/gpt-4.1-mini",
+  "token_cap": 120000,
+  "max_steps": 20,
+  "timeout": 120,
+  "seeds": 1,
+  "heldout_tasks": [
+    "click-3487",
+    "click-3403",
+    "click-3572",
+    "click-3384",
+    "click-3360",
+    "click-3298",
+    "click-3449",
+    "click-3277"
+  ],
+  "total_spend_usd": 0.3067,
+  "dev_distillation": {
+    "Parent A": {
+      "passed": 1,
+      "total": 4
+    },
+    "Parent B": {
+      "passed": 1,
+      "total": 6
+    }
+  },
+  "child_mutation": "Use a shell search to locate relevant symbols before opening narrow source ranges.",
+  "child_memory_lines": 12,
+  "summary": {
+    "Baseline": {
+      "A": {
+        "mean": 0.3333,
+        "passed": 1,
+        "total": 3
+      },
+      "B": {
+        "mean": 0,
+        "passed": 0,
+        "total": 2
+      },
+      "Mixed": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "Overall": {
+        "mean": 0.125,
+        "passed": 1,
+        "total": 8
+      },
+      "total_cost_usd": 0.0375,
+      "avg_tokens": 29219.4
+    },
+    "Control": {
+      "A": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "B": {
+        "mean": 0,
+        "passed": 0,
+        "total": 2
+      },
+      "Mixed": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "Overall": {
+        "mean": 0,
+        "passed": 0,
+        "total": 8
+      },
+      "total_cost_usd": 0.0154,
+      "avg_tokens": 6478.9
+    },
+    "Parent A": {
+      "A": {
+        "mean": 0.3333,
+        "passed": 1,
+        "total": 3
+      },
+      "B": {
+        "mean": 0,
+        "passed": 0,
+        "total": 2
+      },
+      "Mixed": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "Overall": {
+        "mean": 0.125,
+        "passed": 1,
+        "total": 8
+      },
+      "total_cost_usd": 0.0424,
+      "avg_tokens": 33850
+    },
+    "Parent B": {
+      "A": {
+        "mean": 0.3333,
+        "passed": 1,
+        "total": 3
+      },
+      "B": {
+        "mean": 0,
+        "passed": 0,
+        "total": 2
+      },
+      "Mixed": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "Overall": {
+        "mean": 0.125,
+        "passed": 1,
+        "total": 8
+      },
+      "total_cost_usd": 0.0231,
+      "avg_tokens": 13772.5
+    },
+    "Child": {
+      "A": {
+        "mean": 0.3333,
+        "passed": 1,
+        "total": 3
+      },
+      "B": {
+        "mean": 0,
+        "passed": 0,
+        "total": 2
+      },
+      "Mixed": {
+        "mean": 0,
+        "passed": 0,
+        "total": 3
+      },
+      "Overall": {
+        "mean": 0.125,
+        "passed": 1,
+        "total": 8
+      },
+      "total_cost_usd": 0.051,
+      "avg_tokens": 41430.5
+    }
+  }
+}

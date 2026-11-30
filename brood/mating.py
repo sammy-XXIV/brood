@@ -67,7 +67,16 @@ def mate(a, b, model, children: Path, ledger, limits, *, seed=0, token_cap=8000,
     limits.settle_spend(reservation, reply["cost_usd"])
     if type(reply["tokens"]) is not int or not 0 < reply["tokens"] <= token_cap:
         raise Refused("crossover token cap")
-    data = json.loads(reply["content"])
+    raw = reply["content"].strip()
+    if "```" in raw:
+        for part in raw.split("```"):
+            s = part.strip()
+            if s.startswith("json"):
+                s = s[4:].strip()
+            if s.startswith("{") and s.endswith("}"):
+                raw = s
+                break
+    data = json.loads(raw)
     if not isinstance(data, dict) or set(data) != {"prompt", "tools", "memory"}:
         raise Refused("invalid crossover schema")
     # The union and inherited memories are deterministic guardrails on model output.

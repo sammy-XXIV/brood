@@ -14,7 +14,7 @@ from .limits import Refused
 class QueuedWorkspace:
     """Broker-side tool queue. Only the external supervisor executes requests."""
 
-    tools = frozenset({"read_file", "write_file", "run_tests", "shell", "git_status", "git_diff"})
+    tools = frozenset({"read_file", "write_file", "edit_file", "search_files", "run_tests", "shell", "git_status", "git_diff"})
 
     def __init__(self, root: Path, *, stop=lambda: False, relay_grace=0, deadline=None):
         self.root = Path(root)

@@ -38,6 +38,8 @@ class Workspace:
         target = self.path(path)
         if type(start_line) is not int or not 1<=start_line<=100_000 or type(max_lines) is not int or not 1<=max_lines<=200:
             raise ValueError("invalid file range")
+        if not target.is_file():
+            return f"error: file not found: {path}"
         if target.stat().st_size > 1_000_000:
             raise ValueError("file too large")
         with target.open(encoding="utf-8") as stream:
@@ -50,6 +52,45 @@ class Workspace:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
         return "written"
+
+    def edit_file(self, path: str, old_text: str, new_text: str) -> str:
+        if not isinstance(old_text, str) or not old_text or not isinstance(new_text, str) or len(new_text) > 64_000 or SECRET.search(new_text):
+            raise ValueError("invalid edit content")
+        target = self.path(path, write=True)
+        if not target.is_file():
+            return "error: file not found"
+        current = target.read_text(encoding="utf-8")
+        count = current.count(old_text)
+        if count == 0:
+            return "error: old_text not found"
+        if count > 1:
+            return f"error: old_text matched {count} times; provide more surrounding lines"
+        updated = current.replace(old_text, new_text, 1)
+        if len(updated) > 500_000:
+            raise ValueError("edited file too large")
+        target.write_text(updated, encoding="utf-8")
+        return "edited"
+
+    def search_files(self, query: str, path: str = "src") -> str:
+        if not isinstance(query, str) or not query or len(query) > 200:
+            return "error: invalid query"
+        base = self.root if not path or path == "." else self.path(path)
+        if not base.exists():
+            return f"error: path not found: {path}"
+        hits = []
+        files = [base] if base.is_file() else sorted(base.rglob("*.py"))
+        for f in files:
+            if any(p in (".git", "__pycache__", ".pytest_cache", ".venv") for p in f.parts):
+                continue
+            try:
+                for lineno, line in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                    if query in line:
+                        hits.append(f"{f.relative_to(self.root).as_posix()}:{lineno}: {line.strip()[:120]}")
+                        if len(hits) >= 30:
+                            return "\n".join(hits)
+            except OSError:
+                continue
+        return "\n".join(hits) if hits else f"no matches for {query!r} under {path}"
 
     def command(self, argv: list[str], timeout: float = 30) -> dict:
         if not argv or not all(isinstance(a, str) and not SECRET.search(a) for a in argv):
@@ -67,8 +108,12 @@ class Workspace:
             raise ValueError("unsafe output path")
         deadline = time.monotonic() + timeout
         with output.open("wb") as stream:
-            process = subprocess.Popen(argv, cwd=self.root, env=environment, stdin=subprocess.DEVNULL,
-                                       stdout=stream, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+            try:
+                process = subprocess.Popen(argv, cwd=self.root, env=environment, stdin=subprocess.DEVNULL,
+                                           stdout=stream, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+            except FileNotFoundError:
+                output.unlink(missing_ok=True)
+                return {"exit_code": 127, "output": f"command not found: {argv[0]}", "stopped": False}
             stopped = False
             while process.poll() is None:
                 if self.stop() or time.monotonic() >= deadline or output.stat().st_size > 1_000_000:
@@ -92,12 +137,22 @@ class Workspace:
             return self.read_file(**args)
         if tool == "write_file":
             return self.write_file(**args)
+        if tool == "edit_file":
+            return self.edit_file(**args)
+        if tool == "search_files":
+            return self.search_files(**args)
         if tool == "run_tests":
             return self.run_tests(timeout)
         if tool in ("git_status", "git_diff"):
             return self.command(["git", "status", "--short"] if tool == "git_status" else ["git", "diff", "--no-ext-diff"], timeout)
         if tool == "shell" and self.allow_shell:
-            return self.command(args["argv"], timeout)
+            argv = args.get("argv")
+            if argv is None and isinstance(args.get("command"), str):
+                import shlex
+                argv = shlex.split(args["command"])
+            if not isinstance(argv, list):
+                return "error: shell requires args.argv as list of strings"
+            return self.command(argv, timeout)
         raise ValueError("tool disabled")
 
 
@@ -113,8 +168,10 @@ class Agent:
         task_id=task_id or run_id
         tests_ran=False
         test_exit_code=None
-        protocol = '\nReply as JSON: {"tool":"read_file","args":{"path":"file"}} or {"done":true,"lesson":"brief lesson"}. One tool per turn. Available tools: '
-        protocol += ('Tool args: read_file {path,start_line?,max_lines?} (1-based, default 80 lines, max 200); '
+        protocol = '\nReply as raw JSON only (no markdown fences): {"tool":"read_file","args":{"path":"file"}} or {"done":true,"lesson":"brief lesson"}. One tool per turn. Available tools: '
+        protocol += ('Tool args: search_files {query,path?} (find symbol/text in *.py files, default path="src"); '
+                     'read_file {path,start_line?,max_lines?} (1-based, default 80 lines, max 200); '
+                     'edit_file {path,old_text,new_text} (preferred for editing existing files; old_text must match uniquely once); '
                      'write_file {path,content}; shell {argv:[strings]}; run_tests {}, git_status {}, git_diff {}. '
                      'Outputs are capped at 2000 characters; inspect large files in small ranges. Paths are relative to the task checkout. ')
         messages = [{"role": "system", "content": self.genome.prompt + "\n" + self.genome.memory + protocol + json.dumps(self.genome.tools)},
@@ -135,7 +192,7 @@ class Agent:
                 context_bound = len(json.dumps(messages, ensure_ascii=False).encode()) + 16*len(messages)
                 if not self.model.is_fake and context_bound >= remaining:
                     raise ValueError("context exceeds remaining task budget")
-                output_cap = min(1024, max(1, remaining - context_bound)) if not self.model.is_fake else min(1024, remaining)
+                output_cap = min(2048, max(1, remaining - context_bound)) if not self.model.is_fake else min(2048, remaining)
                 reservation = self.limits.reserve_spend(self.model.reserve_cost(context_bound + output_cap)) if self.limits else None
                 response = self.model.complete(messages, output_cap, seed)
                 used, charged = response["tokens"], response["cost_usd"]
@@ -150,7 +207,18 @@ class Agent:
                     raise ValueError("task stopped after model call")
                 if tokens > token_cap:
                     raise ValueError("task token cap")
-                action = json.loads(response["content"])
+                raw = response["content"].strip()
+                if "```" in raw:
+                    for part in raw.split("```"):
+                        s = part.strip()
+                        if s.startswith("json"):
+                            s = s[4:].strip()
+                        if s.startswith("{") and s.endswith("}"):
+                            raw = s
+                            break
+                if not raw.startswith("{") and "{" in raw:
+                    raw = raw[raw.index("{"):raw.rindex("}") + 1]
+                action = json.loads(raw)
                 if not isinstance(action, dict):
                     raise ValueError("invalid model action")
                 if action.get("done") is True:
@@ -168,9 +236,12 @@ class Agent:
                     test_exit_code=tool_result.get("exit_code") if isinstance(tool_result,dict) else None
                     tests_ran=type(test_exit_code) is int
                     tests_passed=tests_ran and test_exit_code==0
-                elif tool in ("write_file","shell"):
+                elif tool in ("write_file","edit_file","shell"):
                     tests_ran,test_exit_code,tests_passed=False,None,False
-                messages += [{"role": "assistant", "content": response["content"]}, {"role": "user", "content": json.dumps(redact(tool_result))}]
+                result_text = json.dumps(redact(tool_result))
+                if len(result_text) > 4000:
+                    result_text = result_text[:4000] + "...[truncated]"
+                messages += [{"role": "assistant", "content": response["content"]}, {"role": "user", "content": result_text}]
                 self.ledger.log("tool_step", agent=self.genome.meta["id"], tool=tool, step=step)
         except Exception as error:
             result = "refused"

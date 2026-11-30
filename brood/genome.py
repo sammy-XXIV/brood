@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .sprites_adapter import safe_name
 
-ALLOWLIST = frozenset({"shell", "read_file", "write_file", "run_tests", "git_status", "git_diff"})
+ALLOWLIST = frozenset({"shell", "read_file", "write_file", "edit_file", "search_files", "run_tests", "git_status", "git_diff"})
 SECRET = re.compile(r"(?:sk-(?:or-v1-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[A-Z0-9]{16})")
 
 
